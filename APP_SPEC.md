@@ -19,6 +19,7 @@ Help students organize assignments and study tasks in a simple to-do list.
 - Mark a task complete or incomplete.
 - Remove a task from the list.
 - Show a brief empty-state message when there are no tasks.
+- Show a progress counter with the number of completed tasks out of the total.
 
 ## Data and scope
 
@@ -35,3 +36,4 @@ There are no user accounts or database. Saved tasks are local to the browser and
 - Removing a task removes only that task. Removing the last task shows the empty-state message again.
 - Refreshing or reopening the page restores task descriptions, completion states, order, and fonts.
 - Removing the last task saves an empty list; refreshing or reopening the page shows the empty-state message.
+- The progress counter updates after adding, completing, uncompleting, removing, or restoring tasks. With no tasks, it shows "0 of 0 tasks complete".

@@ -61,6 +61,7 @@
     </form>
 
     <h2>Tasks</h2>
+    <p id="progress-counter" role="status">0 of 0 tasks complete</p>
     <p id="empty-message">No tasks yet.</p>
     <p id="storage-message" role="status" hidden></p>
     <ol id="task-list"></ol>
@@ -87,7 +88,14 @@
     const storageMessage = document.querySelector('#storage-message');
     let tasks = [];
 
+    function updateProgress() {
+      const completed = tasks.filter(task => task.complete).length;
+      document.querySelector('#progress-counter').textContent =
+        `${completed} of ${tasks.length} tasks complete`;
+    }
+
     function saveTasks() {
+      updateProgress();
       try {
         localStorage.setItem(storageKey, JSON.stringify(tasks));
         storageMessage.hidden = true;
@@ -147,6 +155,7 @@
       storageMessage.hidden = false;
     }
     tasks.forEach(renderTask);
+    updateProgress();
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
