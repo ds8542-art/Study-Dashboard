@@ -12,16 +12,19 @@ Help students organize assignments and study tasks in a simple to-do list.
 ## Core behavior
 
 - Add a task by entering a description and submitting it. Ignore empty or whitespace-only descriptions.
-- Display the current tasks and whether each is complete.
+- Display the current tasks and whether each is complete via clicking box that displays a checkmark.
+-When box is clicked, that respective task gets a new color.
+- each task gets a different font
+-number each task 1 through (how many number of tasks there are)
 - Mark a task complete or incomplete.
 - Remove a task from the list.
 - Show a brief empty-state message when there are no tasks.
 
 ## Data and scope
 
-Tasks exist only in memory while the page is open. Refreshing or closing the page clears the list.
+Tasks are saved in the browser's localStorage as a JSON task list. Each task includes its description, completion state, and font choice. Adding, completing, uncompleting, or removing a task updates the saved list. Refreshing or reopening the page restores the saved tasks.
 
-There are no user accounts, database, or persistent storage. Saving tasks permanently and other advanced features are outside today's scope.
+There are no user accounts or database. Saved tasks are local to the browser and are not synced between devices. If storage is unavailable or saved data is invalid, show a brief message and keep the task controls usable.
 
 ## Acceptance criteria
 
@@ -30,4 +33,5 @@ There are no user accounts, database, or persistent storage. Saving tasks perman
 - Submitting an empty or whitespace-only description does not add a task.
 - Marking an incomplete task complete visibly changes its status; marking it incomplete again restores its incomplete status.
 - Removing a task removes only that task. Removing the last task shows the empty-state message again.
-- Refreshing the page after adding tasks clears the list and shows the empty-state message. Closing and reopening the page also starts with an empty list.
+- Refreshing or reopening the page restores task descriptions, completion states, order, and fonts.
+- Removing the last task saves an empty list; refreshing or reopening the page shows the empty-state message.

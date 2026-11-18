@@ -30,6 +30,16 @@
 
     li {
       margin: 0.5rem 0;
+      padding: 0.5rem;
+      overflow-wrap: anywhere;
+      background-color: #f3f4f6;
+      color: #1f2937;
+      border-radius: 0.25rem;
+    }
+
+    li.complete {
+      background-color: #dcfce7;
+      color: #166534;
     }
 
     li button {
@@ -52,7 +62,8 @@
 
     <h2>Tasks</h2>
     <p id="empty-message">No tasks yet.</p>
-    <ul id="task-list"></ul>
+    <p id="storage-message" role="status" hidden></p>
+    <ol id="task-list"></ol>
   </main>
 
   <script>
@@ -60,12 +71,34 @@
     const input = document.querySelector('#task-input');
     const taskList = document.querySelector('#task-list');
     const emptyMessage = document.querySelector('#empty-message');
+    const taskFonts = [
+      'Arial, sans-serif',
+      'Georgia, serif',
+      '"Courier New", monospace',
+      'Verdana, sans-serif',
+      '"Times New Roman", serif',
+      '"Trebuchet MS", sans-serif',
+      '"Lucida Console", monospace',
+      'Tahoma, sans-serif',
+      '"Palatino Linotype", serif',
+      '"Segoe UI", sans-serif'
+    ];
+    const storageKey = 'study-dashboard-tasks';
+    const storageMessage = document.querySelector('#storage-message');
+    let tasks = [];
 
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const description = input.value.trim();
-      if (!description) return;
+    function saveTasks() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(tasks));
+        storageMessage.hidden = true;
+      } catch {
+        storageMessage.textContent = 'Tasks could not be saved. Changes will last only while this page is open.';
+        storageMessage.hidden = false;
+      }
+    }
 
+    function renderTask(item) {
+      const { description, fontIndex } = item;
       const task = document.createElement('li');
       const label = document.createElement('label');
       const checkbox = document.createElement('input');
@@ -73,19 +106,62 @@
       const removeButton = document.createElement('button');
 
       checkbox.type = 'checkbox';
+      checkbox.checked = item.complete;
+      task.classList.toggle('complete', item.complete);
+      task.style.fontFamily = taskFonts[fontIndex];
+      checkbox.addEventListener('change', () => {
+        item.complete = checkbox.checked;
+        task.classList.toggle('complete', checkbox.checked);
+        saveTasks();
+      });
       text.textContent = description;
       removeButton.type = 'button';
       removeButton.textContent = 'Remove';
       removeButton.setAttribute('aria-label', `Remove ${description}`);
       removeButton.addEventListener('click', () => {
+        tasks.splice(tasks.indexOf(item), 1);
         task.remove();
         emptyMessage.hidden = taskList.children.length > 0;
+        saveTasks();
       });
 
       label.append(checkbox, text);
       task.append(label, removeButton);
       taskList.append(task);
       emptyMessage.hidden = true;
+    }
+
+    try {
+      const savedTasks = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (!Array.isArray(savedTasks) || !savedTasks.every(item =>
+        item !== null && typeof item === 'object' &&
+        typeof item.description === 'string' && item.description.trim() !== '' &&
+        typeof item.complete === 'boolean' &&
+        Number.isInteger(item.fontIndex) && item.fontIndex >= 0 && item.fontIndex < taskFonts.length
+      )) {
+        throw new Error('Invalid saved tasks');
+      }
+      tasks = savedTasks;
+    } catch {
+      storageMessage.textContent = 'Saved tasks could not be loaded. You can still add new tasks.';
+      storageMessage.hidden = false;
+    }
+    tasks.forEach(renderTask);
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const description = input.value.trim();
+      if (!description) return;
+
+      const lastTask = tasks[tasks.length - 1];
+      const item = {
+        description,
+        complete: false,
+        fontIndex: lastTask ? (lastTask.fontIndex + 1) % taskFonts.length : 0
+      };
+      tasks.push(item);
+      renderTask(item);
+      saveTasks();
       input.value = '';
       input.focus();
     });
