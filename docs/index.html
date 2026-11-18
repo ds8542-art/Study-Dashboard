@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Dashboard</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      line-height: 1.5;
+      margin: 2rem auto;
+      max-width: 40rem;
+      padding: 0 1rem;
+    }
+
+    input, button {
+      font: inherit;
+    }
+
+    #task-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    #task-input {
+      flex: 1;
+      min-width: 12rem;
+    }
+
+    li {
+      margin: 0.5rem 0;
+    }
+
+    li button {
+      margin-left: 0.5rem;
+    }
+
+    input:checked + span {
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Study Dashboard</h1>
+    <form id="task-form">
+      <label for="task-input">Assignment or study task</label>
+      <input id="task-input" type="text">
+      <button type="submit">Add task</button>
+    </form>
+
+    <h2>Tasks</h2>
+    <p id="empty-message">No tasks yet.</p>
+    <ul id="task-list"></ul>
+  </main>
+
+  <script>
+    const form = document.querySelector('#task-form');
+    const input = document.querySelector('#task-input');
+    const taskList = document.querySelector('#task-list');
+    const emptyMessage = document.querySelector('#empty-message');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const description = input.value.trim();
+      if (!description) return;
+
+      const task = document.createElement('li');
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      const text = document.createElement('span');
+      const removeButton = document.createElement('button');
+
+      checkbox.type = 'checkbox';
+      text.textContent = description;
+      removeButton.type = 'button';
+      removeButton.textContent = 'Remove';
+      removeButton.setAttribute('aria-label', `Remove ${description}`);
+      removeButton.addEventListener('click', () => {
+        task.remove();
+        emptyMessage.hidden = taskList.children.length > 0;
+      });
+
+      label.append(checkbox, text);
+      task.append(label, removeButton);
+      taskList.append(task);
+      emptyMessage.hidden = true;
+      input.value = '';
+      input.focus();
+    });
+  </script>
+</body>
+</html>
