@@ -14,7 +14,7 @@ Help students organize assignments and study tasks in a simple to-do list.
 - Add a task by entering a description and submitting it. Ignore empty or whitespace-only descriptions.
 - Display the current tasks and whether each is complete via clicking box that displays a checkmark.
 -When box is clicked, that respective task gets a new color.
-- each task gets a different font
+- Use Segoe UI with a sans-serif fallback consistently throughout the dashboard.
 -number each task 1 through (how many number of tasks there are)
 - Mark a task complete or incomplete.
 - Remove a task from the list.
@@ -23,7 +23,7 @@ Help students organize assignments and study tasks in a simple to-do list.
 
 ## Data and scope
 
-Tasks are saved in the browser's localStorage as a JSON task list. Each task includes its description, completion state, and font choice. Adding, completing, uncompleting, or removing a task updates the saved list. Refreshing or reopening the page restores the saved tasks.
+Tasks are saved in the browser's localStorage as a JSON task list. Each task includes its description and completion state. Adding, completing, uncompleting, or removing a task updates the saved list. Refreshing or reopening the page restores the saved tasks.
 
 There are no user accounts or database. Saved tasks are local to the browser and are not synced between devices. If storage is unavailable or saved data is invalid, show a brief message and keep the task controls usable.
 
@@ -34,6 +34,6 @@ There are no user accounts or database. Saved tasks are local to the browser and
 - Submitting an empty or whitespace-only description does not add a task.
 - Marking an incomplete task complete visibly changes its status; marking it incomplete again restores its incomplete status.
 - Removing a task removes only that task. Removing the last task shows the empty-state message again.
-- Refreshing or reopening the page restores task descriptions, completion states, order, and fonts.
+- Refreshing or reopening the page restores task descriptions, completion states, and order.
 - Removing the last task saves an empty list; refreshing or reopening the page shows the empty-state message.
 - The progress counter updates after adding, completing, uncompleting, removing, or restoring tasks. With no tasks, it shows "0 of 0 tasks complete".
