@@ -45,7 +45,7 @@
     #task-form button { grid-column: 1 / -1; justify-self: center; min-width: 150px; }
     #task-form button { background: #36563e; color: #fff; }
     #task-form button:hover { background: #294530; }
-    .tabs { display: flex; gap: 8px; margin-top: 28px; border-bottom: 1px solid #e3e6de; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; border-bottom: 1px solid #e3e6de; }
     .tab-button { min-height: 40px; padding: 8px 14px; color: #657067; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; }
     .tab-button:hover { color: #36563e; background: #f4f7f0; }
     .tab-button.active { color: #36563e; border-bottom-color: #36563e; }
@@ -108,6 +108,20 @@
     .subtask-remove { min-height: 24px; min-width: 24px; margin-left: auto; padding: 1px 5px; color: #677066; background: transparent; font-size: 16px; line-height: 1; }
     #empty-message { text-align: center; color: #6a7469; padding: 36px 16px; margin: 16px 0 0; border: 1px dashed #d5dccf; border-radius: 8px; font-size: 14px; }
     #storage-message { font-size: 13px; color: #8c4032; }
+    #open-backup { margin-left: auto; }
+    .backup-dialog::backdrop { background: #29382f55; }
+    .backup-dialog { position: relative; width: min(680px, 94vw); padding: 24px clamp(10px, 3vw, 24px); border: 1px solid #dfE3d9; border-radius: 14px; background: #fffefa; box-shadow: 0 16px 50px #29382f35; }
+    .backup-close { position: absolute; top: 10px; right: 12px; min-height: 30px; min-width: 30px; padding: 2px 7px; color: #677066; background: transparent; font-size: 22px; font-weight: 400; line-height: 1; }
+    .backup-close:hover { background: #f5e9e3; color: #8c4032; }
+    .backup-card { margin-top: 14px; padding: 16px; border: 1px solid #e3e6de; border-radius: 8px; background: #fafbf7; }
+    .backup-card h2 { margin-bottom: 4px; }
+    .backup-card p { margin: 0 0 12px; color: #657067; font-size: 12px; }
+    .backup-card textarea { display: block; width: 100%; min-height: 90px; resize: vertical; border: 1px solid #ccd3c7; border-radius: 7px; padding: 9px; background: #fff; color: #29382f; font: 12px/1.5 Consolas, monospace; }
+    .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .backup-actions button { min-height: 36px; padding: 7px 12px; color: #36563e; background: #edf1e8; font-size: 12px; }
+    .backup-actions button.primary { color: #fff; background: #36563e; }
+    #backup-status { min-height: 20px; margin: 10px 0 0; color: #526950; font-size: 12px; }
+    #formatted-preview { min-height: 180px; }
     .calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
     .calendar-toolbar h2 { text-align: center; }
     .calendar-nav { min-height: 36px; padding: 6px 10px; color: #526950; background: #edf1e8; font-size: 12px; }
@@ -169,6 +183,7 @@
     <nav class="tabs" aria-label="Dashboard views">
       <button class="tab-button active" type="button" data-tab="tasks">Tasks</button>
       <button class="tab-button" type="button" data-tab="calendar">Calendar</button>
+      <button id="open-backup" class="tab-button" type="button" aria-haspopup="dialog">Backup &amp; Share</button>
     </nav>
     <div class="filter-bar">
       <label for="tag-filter">Filter by tag</label>
@@ -207,6 +222,27 @@
     </section>
     <footer>Your pace. Your progress.</footer>
   </main>
+  <dialog id="backup-panel" class="backup-dialog" aria-label="Backup and share">
+    <button id="close-backup" class="backup-close" type="button" aria-label="Close backup and share">×</button>
+    <div class="backup-card">
+      <h2>Portable seed</h2>
+      <p>Copy this seed to move all tasks, tags, dates, notes, subtasks, priorities, and completion states to another dashboard.</p>
+      <textarea id="seed-input" aria-label="Portable seed" placeholder="Paste a seed here to import it"></textarea>
+      <div class="backup-actions">
+        <button id="copy-seed" class="primary" type="button">Copy seed</button>
+        <button id="import-seed" type="button">Import seed</button>
+      </div>
+    </div>
+    <div class="backup-card">
+      <h2>Formatted task summary</h2>
+      <p>Copy a readable version of your current tasks for a message, document, or study plan.</p>
+      <textarea id="formatted-preview" aria-label="Formatted task summary" readonly></textarea>
+      <div class="backup-actions">
+        <button id="copy-summary" class="primary" type="button">Copy task summary</button>
+      </div>
+    </div>
+    <p id="backup-status" role="status"></p>
+  </dialog>
 
   <script>
     const form = document.querySelector('#task-form');
@@ -223,6 +259,10 @@
     const storageMessage = document.querySelector('#storage-message');
     const calendarMonth = document.querySelector('#calendar-month');
     const calendarGrid = document.querySelector('#calendar-grid');
+    const seedInput = document.querySelector('#seed-input');
+    const formattedPreview = document.querySelector('#formatted-preview');
+    const backupStatus = document.querySelector('#backup-status');
+    const backupPanel = document.querySelector("#backup-panel");
     const today = new Date();
     let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     let tasks = [];
@@ -688,10 +728,84 @@
       }
     }
 
-    document.querySelectorAll('.tab-button').forEach(button => {
+    document.querySelector('#open-backup').addEventListener('click', () => {
+      backupStatus.textContent = '';
+      formattedPreview.value = formatTaskSummary();
+      backupPanel.showModal();
+    });
+    document.querySelector('#close-backup').addEventListener('click', () => backupPanel.close());
+
+    function createSeed() {
+      return `study-dashboard-seed-v1:${JSON.stringify({ tasks })}`;
+    }
+
+    function parseSeed(value) {
+      const rawSeed = value.trim();
+      const json = rawSeed.startsWith('study-dashboard-seed-v1:')
+        ? rawSeed.slice('study-dashboard-seed-v1:'.length)
+        : rawSeed;
+      return normalizeTasks(JSON.parse(json).tasks);
+    }
+
+    function formatTaskSummary() {
+      if (!tasks.length) return 'Study Dashboard\n\nNo tasks yet.';
+      const lines = ['Study Dashboard', '================', ''];
+      tasks.forEach((task, index) => {
+        lines.push(`${index + 1}. [${task.complete ? 'x' : ' '}] ${task.description}`);
+        if (task.priorityHigh) lines.push('   Priority: ASAP');
+        if (task.tagName) lines.push(`   Tag: ${task.tagName}`);
+        if (task.dueDate) lines.push(`   Due: ${task.dueDate}`);
+        if (task.notes) lines.push(`   Notes: ${task.notes.replace(/\n/g, '\n   ')}`);
+        task.subtasks.forEach(subtask => lines.push(`   - [${subtask.complete ? 'x' : ' '}] ${subtask.description}`));
+        lines.push('');
+      });
+      return lines.join('\n').trim();
+    }
+
+    async function copyField(field, message) {
+      try {
+        await navigator.clipboard.writeText(field.value);
+        backupStatus.textContent = message;
+      } catch {
+        field.select();
+        backupStatus.textContent = 'Copy the selected text manually with Ctrl+C or Command+C.';
+      }
+    }
+
+    document.querySelector('#copy-seed').addEventListener('click', () => {
+      seedInput.value = createSeed();
+      copyField(seedInput, 'Seed copied to the clipboard.');
+    });
+
+    document.querySelector('#copy-summary').addEventListener('click', () => {
+      copyField(formattedPreview, 'Formatted task summary copied to the clipboard.');
+    });
+
+    document.querySelector('#import-seed').addEventListener('click', () => {
+      let imported;
+      try {
+        imported = parseSeed(seedInput.value);
+      } catch {
+        backupStatus.textContent = 'Invalid seed. Check that you copied the entire seed.';
+        return;
+      }
+      if (tasks.length && !confirm('Replace all current tasks with the imported list (' + imported.length + ' tasks)?')) return;
+      tasks = imported;
+      tagFilter.value = '';
+      dueFilter.value = '';
+      updateTagFilter();
+      renderTaskList();
+      saveTasks();
+      formattedPreview.value = formatTaskSummary();
+      backupStatus.textContent = storageMessage.hidden
+        ? 'Seed imported successfully.'
+        : 'Imported for this session only. Browser storage is unavailable.';
+    });
+
+    document.querySelectorAll('.tab-button[data-tab]').forEach(button => {
       button.addEventListener('click', () => {
         const selectedTab = button.dataset.tab;
-        document.querySelectorAll('.tab-button').forEach(tab => tab.classList.toggle('active', tab === button));
+        document.querySelectorAll('.tab-button[data-tab]').forEach(tab => tab.classList.toggle('active', tab === button));
         document.querySelector('#tasks-panel').hidden = selectedTab !== 'tasks';
         document.querySelector('#calendar-panel').hidden = selectedTab !== 'calendar';
         if (selectedTab === 'calendar') renderCalendar();
@@ -721,7 +835,7 @@
         activeElement.tagName === 'TEXTAREA' ||
         (activeElement.tagName === 'INPUT' && ['text', 'search'].includes(activeElement.type))
       );
-      if (isTextEditing || !(event.ctrlKey || event.metaKey)) return;
+      if (backupPanel.open || isTextEditing || !(event.ctrlKey || event.metaKey)) return;
       if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
         event.preventDefault();
         undoChange();
@@ -731,8 +845,7 @@
       }
     });
 
-    try {
-      const savedTasks = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    function normalizeTasks(savedTasks) {
       if (!Array.isArray(savedTasks) || !savedTasks.every(item =>
         item !== null && typeof item === 'object' &&
         typeof item.description === 'string' && item.description.trim() !== '' &&
@@ -752,7 +865,7 @@
       )) {
         throw new Error('Invalid saved tasks');
       }
-      tasks = savedTasks.map(item => ({
+      return savedTasks.map(item => ({
         description: item.description,
         tagName: item.tagName ?? item.className ?? '',
         dueDate: item.dueDate ?? '',
@@ -761,6 +874,11 @@
         complete: item.complete,
         subtasks: item.subtasks ?? []
       }));
+    }
+
+    try {
+      const savedTasks = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      tasks = normalizeTasks(savedTasks);
     } catch {
       storageMessage.textContent = 'Saved tasks could not be loaded. You can still add new tasks.';
       storageMessage.hidden = false;
