@@ -27,6 +27,16 @@ Tasks are saved in the browser's localStorage as a JSON task list. Each task inc
 
 There are no user accounts or database. Saved tasks are local to the browser and are not synced between devices. If storage is unavailable or saved data is invalid, show a brief message and keep the task controls usable.
 
+## Installation and offline use
+
+Open [Study Dashboard](https://ds8542-art.github.io/Study-Dashboard/) online first. Use **Install app** when offered in Chrome or Edge, or **Share → Add to Home Screen** in Safari on iPhone or iPad. The dashboard also works in a browser tab.
+
+Tasks are local, not part of the published site. To move tasks from the original file or another device, use **Backup & Share → Copy seed** there, then paste it in **Backup & Share → Import seed** in the new app. Import replaces the destination list. Keep a private copy before clearing browser data.
+
+The service worker caches the dashboard and icons after the first successful online load. Opening the HTML file directly still works, but installation and service worker updates require HTTPS or localhost.
+
+For releases, increment `release` in [sw.js](docs/sw.js) whenever a cached file changes. Add new offline dependencies to its file list. GitHub Pages publishes [docs](docs/) from `main`. The app checks for updates on launch, on reconnect, when returning to the tab and hourly while visible. Choose **Update now** to reload, or **Later** to keep working.
+
 ## Acceptance criteria
 
 - On opening the dashboard with no tasks, an empty-state message is visible.

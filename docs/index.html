@@ -4,12 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Study Dashboard</title>
+  <meta name="theme-color" content="#36563e">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <script defer src="./pwa.js"></script>
   <style>
     :root { color-scheme: light; font-family: 'Segoe UI', sans-serif; color: #29382f; background: #f5f4ef; }
     * { box-sizing: border-box; }
     body { margin: 0; line-height: 1.6; padding: 64px 24px; }
     main { max-width: 720px; margin: auto; }
     header { margin-bottom: 32px; }
+    .app-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
+    .app-bar .eyebrow { margin: 0; }
+    .app-action { background: #e3ebde; color: #36563e; font-size: 13px; padding: 6px 12px; min-height: 36px; }
+    .app-action:hover { background: #d6e3d1; }
+    .app-notice { color: #36563e; font-size: 14px; margin: 12px 0 0; }
+    #app-update:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    #update-now { color: #fff; background: #36563e; }
+    #update-now:hover { background: #29382f; }
     .eyebrow { color: #526950; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 12px; }
     h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.15; letter-spacing: -.045em; font-weight: 650; margin: 0 0 12px; }
     .subtitle { margin: 0; color: #657067; }
@@ -154,9 +167,19 @@
 <body>
   <main>
     <header>
-      <p class="eyebrow">A little focus, every day</p>
+      <div class="app-bar">
+        <p class="eyebrow">A little focus, every day</p>
+        <button class="app-action" id="install-app" type="button" aria-controls="install-help" hidden>Install app</button>
+      </div>
       <h1>Study Dashboard</h1>
       <p class="subtitle">Make room for what matters. One task at a time.</p>
+      <p class="app-notice" id="install-help" hidden>In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if offered, then tap Add.</p>
+      <p class="app-notice" id="connection-status" role="status" hidden></p>
+      <div class="app-notice" id="app-update" role="status" hidden>
+        <span>Update available</span>
+        <button class="app-action" id="update-later" type="button">Later</button>
+        <button class="app-action" id="update-now" type="button">Update now</button>
+      </div>
     </header>
     <section class="workspace" aria-label="Study tasks">
     <form id="task-form">
