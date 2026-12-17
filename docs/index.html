@@ -39,7 +39,24 @@
     .form-notes { grid-column: 1 / -1; }
     #task-input, #class-input, #due-date { min-width: 0; width: 100%; border: 1px solid #ccd3c7; background: #fff; border-radius: 8px; padding: 11px 14px; color: inherit; text-align: left; }
     #task-notes { min-width: 0; width: 100%; min-height: 64px; resize: vertical; border: 1px solid #ccd3c7; background: #fff; border-radius: 8px; padding: 10px 14px; color: inherit; font: inherit; }
-    .task-notes-editor { display: block; width: calc(100% - 30px); min-height: 42px; margin: 8px 30px 0; resize: vertical; border: 1px solid #e3e6de; border-radius: 6px; padding: 6px 8px; color: #657067; background: #fffefa; font: inherit; font-size: 12px; }
+    .note-panel { margin: 8px 0 0 30px; cursor: auto; font-size: 13px; }
+    .task-notes-editor, .note-preview { width: 100%; min-height: 44px; margin: 0; border: 1px solid #e3e6de; border-radius: 6px; padding: 8px 10px; color: #425145; background: #fffefa; font: inherit; }
+    .task-notes-editor { display: block; resize: vertical; }
+    .note-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note-panel a { color: #265c46; text-underline-offset: 3px; font-weight: 600; }
+    .note-panel a:hover { color: #143525; }
+    .note-tools, .note-links { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+    .note-panel button { min-height: 32px; padding: 3px 7px; background: transparent; color: #36563e; font-size: 12px; }
+    .note-panel button:hover { background: #e3ebde; }
+    .note-link { display: inline-flex; max-width: 100%; align-items: center; gap: 3px; vertical-align: middle; }
+    .note-link a { min-width: 0; }
+    .note-link button { padding: 0 5px; min-height: 26px; color: #526950; font-weight: 400; }
+    #link-dialog { width: min(390px, 92vw); color: inherit; }
+    #link-dialog h2 { margin: 0 0 14px; }
+    #link-dialog label { display: block; font-size: 13px; font-weight: 600; margin-top: 12px; }
+    #link-dialog input { width: 100%; margin-top: 4px; padding: 9px; font-weight: 400; font-size: 16px; border: 1px solid #ccd3c7; border-radius: 7px; color: inherit; }
+    #link-dialog .backup-actions { justify-content: flex-end; margin-top: 18px; }
+    #delete-link { margin-right: auto; color: #8c4032; background: transparent; }
     .notes-toggle { display: block; clear: both; width: max-content; min-height: 28px; margin: 8px 0 0 30px; padding: 3px 7px; color: #657067; background: transparent; font-size: 11px; font-weight: 600; }
     .notes-toggle:hover { background: #edf1e8; color: #36563e; }
     .notes-position-0 { width: 28px; height: 28px; margin-left: 30px; padding: 0; border-radius: 50%; background: #edf1e8; font-size: 0; }
@@ -245,6 +262,22 @@
     </section>
     <footer>Your pace. Your progress.</footer>
   </main>
+  <dialog id="link-dialog" class="backup-dialog" aria-labelledby="link-title">
+    <form id="link-form">
+      <h2 id="link-title">Insert link</h2>
+      <label>Text to display
+        <input id="link-name" placeholder="e.g. Lecture slides" autocomplete="off">
+      </label>
+      <label>Web address
+        <input id="link-url" inputmode="url" placeholder="https://example.com" autocomplete="off" required>
+      </label>
+      <div class="backup-actions">
+        <button type="button" id="delete-link">Delete link</button>
+        <button type="button" id="cancel-link">Cancel</button>
+        <button type="submit" class="primary">Apply</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="backup-panel" class="backup-dialog" aria-label="Backup and share">
     <button id="close-backup" class="backup-close" type="button" aria-label="Close backup and share">×</button>
     <div class="backup-card">
@@ -432,6 +465,178 @@
       restoreTaskState(redoStack.pop());
     }
 
+    const linkDialog = document.querySelector('#link-dialog');
+    const linkName = document.querySelector('#link-name');
+    const linkUrl = document.querySelector('#link-url');
+    const deleteLink = document.querySelector('#delete-link');
+
+    function webAddress(value) {
+      const address = value.trim();
+      if (!address || /[\s\\]/.test(address)) return '';
+      try {
+        const explicit = /^https?:\/\//i.test(address);
+        if (!explicit && /^[a-z][\w+.-]*:/i.test(address)) return '';
+        const url = new URL(explicit ? address : 'https://' + address);
+        if (!explicit && !url.hostname.includes('.')) return '';
+        return url.href;
+      } catch {
+        return '';
+      }
+    }
+
+    // Keep notes as plain text so old tasks, undo history and backup seeds still work.
+    function noteLinks(text) {
+      const pattern = /\[((?:\\.|[^\[\]\\\n])+)\]\((https?:\/\/[^\s()]+)\)|\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
+      const links = [];
+      for (const match of text.matchAll(pattern)) {
+        let raw = match[0];
+        if (!match[2]) {
+          raw = raw.replace(/[.,;:!?]+$/, '');
+          const unmatched = new Map(['()', '[]', '{}'].map(([open, close]) =>
+            [close, raw.split(close).length - raw.split(open).length]));
+          while (unmatched.get(raw.at(-1)) > 0) {
+            const last = raw.at(-1);
+            unmatched.set(last, unmatched.get(last) - 1);
+            raw = raw.slice(0, -1);
+          }
+        }
+        const href = webAddress(match[2] || raw);
+        if (!href) continue;
+        const name = match[1]?.replace(/\\(.)/g, '$1') || '';
+        links.push({ start: match.index, end: match.index + raw.length, href, name, raw });
+      }
+      return links;
+    }
+
+    function createNotePanel(item) {
+      const panel = document.createElement('div');
+      panel.className = 'note-panel';
+      panel.hidden = true;
+      const editor = document.createElement('textarea');
+      editor.className = 'task-notes-editor';
+      editor.placeholder = 'Add notes or details about this task';
+      editor.setAttribute('aria-label', 'Notes for ' + item.description);
+      editor.value = item.notes;
+      const preview = document.createElement('div');
+      const tools = document.createElement('div');
+      tools.className = 'note-tools';
+      const insert = document.createElement('button');
+      insert.type = 'button';
+      insert.textContent = 'Insert link';
+      insert.title = 'Insert link (Ctrl+K or ⌘K)';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      tools.append(insert, toggle);
+      panel.append(editor, preview, tools);
+
+      function save() {
+        const notes = editor.value.trim();
+        if (notes === item.notes) return;
+        item.notes = notes;
+        saveTasks();
+      }
+
+      function render(editing) {
+        editor.hidden = !editing;
+        toggle.textContent = editing ? 'Done' : 'Edit notes';
+        preview.className = editing ? 'note-links' : 'note-preview';
+        preview.replaceChildren();
+        let position = 0;
+        for (const link of noteLinks(editor.value)) {
+          if (!editing) preview.append(editor.value.slice(position, link.start));
+          const group = document.createElement('span');
+          group.className = 'note-link';
+          const anchor = document.createElement('a');
+          anchor.href = link.href;
+          anchor.title = link.href;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.draggable = false;
+          anchor.textContent = link.name || link.raw;
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.textContent = 'Edit link';
+          edit.setAttribute('aria-label', 'Edit link: ' + anchor.textContent);
+          edit.addEventListener('click', () => openLink(link));
+          group.append(anchor, edit);
+          preview.append(group);
+          position = link.end;
+        }
+        if (!editing) preview.append(editor.value.slice(position));
+      }
+
+      function openLink(existing) {
+        const text = editor.value;
+        const start = existing?.start ?? (editor.hidden ? text.length : editor.selectionStart);
+        const end = existing?.end ?? (editor.hidden ? text.length : editor.selectionEnd);
+        const selection = text.slice(start, end);
+        const address = existing?.href || webAddress(selection);
+        linkName.value = existing?.name ?? (address ? '' : selection);
+        linkUrl.value = address;
+        linkUrl.setCustomValidity('');
+        deleteLink.hidden = !existing;
+        document.querySelector('#link-title').textContent = existing ? 'Edit link' : 'Insert link';
+
+        function apply(replacement) {
+          editor.setRangeText(replacement, start, end, 'end');
+          save();
+          linkDialog.close();
+          render(!editor.value.trim());
+          if (editor.hidden) insert.focus();
+          else editor.focus();
+        }
+        deleteLink.onclick = () => apply('');
+        linkUrl.oninput = () => linkUrl.setCustomValidity('');
+        document.querySelector('#link-form').onsubmit = event => {
+          event.preventDefault();
+          const url = webAddress(linkUrl.value);
+          if (!url) {
+            linkUrl.setCustomValidity('Enter a valid HTTP or HTTPS web address.');
+            linkUrl.reportValidity();
+            return;
+          }
+          const name = linkName.value.trim().replace(/[\\[\]]/g, '\\$&');
+          const href = url.replace(/\(/g, '%28').replace(/\)/g, '%29');
+          const prefix = !existing && start === end && /\S$/.test(text.slice(0, start)) ? ' ' : '';
+          apply(prefix + (name ? '[' + name + '](' + href + ')' : href));
+        };
+        linkDialog.showModal();
+        (linkName.value && !address ? linkUrl : linkName).focus();
+      }
+
+      function insertAtSelection() {
+        const current = !editor.hidden && noteLinks(editor.value).find(link =>
+          link.start <= editor.selectionStart && link.end >= editor.selectionEnd);
+        openLink(current || undefined);
+      }
+
+      editor.addEventListener('input', () => render(true));
+      editor.addEventListener('change', save);
+      editor.addEventListener('keydown', event => {
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+        event.preventDefault();
+        insertAtSelection();
+      });
+      insert.addEventListener('click', insertAtSelection);
+      toggle.addEventListener('click', () => {
+        const editing = editor.hidden;
+        render(editing);
+        if (editing) editor.focus();
+      });
+      panel.open = () => {
+        const editing = !noteLinks(editor.value).length;
+        render(editing);
+        if (editing) editor.focus();
+      };
+      return panel;
+    }
+
+    document.querySelector('#cancel-link').addEventListener('click', () => linkDialog.close());
+    linkDialog.addEventListener('close', () => {
+      document.querySelector('#link-form').onsubmit = null;
+      deleteLink.onclick = null;
+    });
+
     function renderTask(item, displayIndex = 0) {
       const { description, tagName } = item;
       const task = document.createElement('li');
@@ -444,12 +649,16 @@
       const tagSelect = document.createElement('select');
       const dueDateBadge = document.createElement('span');
       const notesToggle = document.createElement('button');
-      const notesEditor = document.createElement('textarea');
+      const notePanel = createNotePanel(item);
       const subtaskToggle = document.createElement('button');
       const subtaskPanel = document.createElement('div');
       const removeButton = document.createElement('button');
 
       task.draggable = true;
+      // Let users select note text without dragging the entire task.
+      task.addEventListener('pointerdown', event => {
+        task.draggable = !notePanel.contains(event.target);
+      });
       task.taskItem = item;
       task.addEventListener('dragstart', event => {
         draggedItem = item;
@@ -567,36 +776,17 @@
         dueDateBadge.textContent = formatDueLabel(item.dueDate);
         dueDateBadge.setAttribute('aria-label', `Due ${item.dueDate}`);
       }
-      notesEditor.value = item.notes;
-      notesEditor.className = 'task-notes-editor';
-      notesEditor.hidden = true;
-      notesEditor.placeholder = 'Add notes or details about this task';
-      notesEditor.setAttribute('aria-label', `Notes for ${description}`);
-      const notesVariant = 2;
-      function notesLabel() {
-        if (notesEditor.hidden) return 'Details';
-        if (notesVariant === 0) return 'Hide';
-        if (notesVariant === 1) return 'Hide details';
-        if (notesVariant === 2) return 'Close';
-        if (notesVariant === 3) return 'Details';
-        return '−';
-      }
-      notesEditor.addEventListener('change', () => {
-        item.notes = notesEditor.value.trim();
-        notesToggle.textContent = notesLabel();
-        saveTasks();
-      });
       notesToggle.type = 'button';
-      notesToggle.className = `notes-toggle notes-position-3 details-method-${notesVariant}`;
-      notesToggle.textContent = notesLabel();
+      notesToggle.className = 'notes-toggle notes-position-3 details-method-2';
+      notesToggle.textContent = 'Details';
       notesToggle.setAttribute('aria-expanded', 'false');
       notesToggle.setAttribute('aria-label', `Toggle details for ${description}`);
       notesToggle.addEventListener('click', () => {
-        notesEditor.hidden = !notesEditor.hidden;
-        notesToggle.classList.toggle('details-open', !notesEditor.hidden);
-        notesToggle.textContent = notesLabel();
-        notesToggle.setAttribute('aria-expanded', String(!notesEditor.hidden));
-        if (!notesEditor.hidden) notesEditor.focus();
+        notePanel.hidden = !notePanel.hidden;
+        notesToggle.classList.toggle('details-open', !notePanel.hidden);
+        notesToggle.textContent = notePanel.hidden ? 'Details' : 'Close';
+        notesToggle.setAttribute('aria-expanded', String(!notePanel.hidden));
+        if (!notePanel.hidden) notePanel.open();
       });
       tagControl.append(tagDisplay, tagSelect);
       subtaskToggle.type = 'button';
@@ -699,7 +889,7 @@
       label.append(checkbox, text);
       if (item.priorityHigh) label.append(priorityStar);
       if (item.dueDate) label.append(dueDateBadge);
-      task.append(label, tagControl, notesToggle, notesEditor);
+      task.append(label, tagControl, notesToggle, notePanel);
       task.append(subtaskToggle, subtaskPanel, removeButton);
       taskList.append(task);
       renderSubtasks();
@@ -858,7 +1048,7 @@
         activeElement.tagName === 'TEXTAREA' ||
         (activeElement.tagName === 'INPUT' && ['text', 'search'].includes(activeElement.type))
       );
-      if (backupPanel.open || isTextEditing || !(event.ctrlKey || event.metaKey)) return;
+      if (backupPanel.open || linkDialog.open || isTextEditing || !(event.ctrlKey || event.metaKey)) return;
       if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
         event.preventDefault();
         undoChange();

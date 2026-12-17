@@ -18,6 +18,8 @@ Help students organize assignments and study tasks in a simple to-do list.
 -number each task 1 through (how many number of tasks there are)
 - Mark a task complete or incomplete.
 - Remove a task from the list.
+- In Details, make HTTP and HTTPS links clickable. Use Insert link or Ctrl+K (⌘K on Mac) to link selected text. Allow editing the name or address and deleting individual links.
+- Keep named links in plain-text notes as [label](URL) so they survive reloads, exports and imports without changing the task format.
 - Show a brief empty-state message when there are no tasks.
 - Show a progress counter with the number of completed tasks out of the total.
 
