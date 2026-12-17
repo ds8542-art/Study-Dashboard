@@ -42,15 +42,16 @@
     .note-panel { margin: 8px 0 0 30px; cursor: auto; font-size: 13px; }
     .task-notes-editor, .note-preview { width: 100%; min-height: 44px; margin: 0; border: 1px solid #e3e6de; border-radius: 6px; padding: 8px 10px; color: #425145; background: #fffefa; font: inherit; }
     .task-notes-editor { display: block; resize: vertical; }
-    .note-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .note-preview { white-space: pre-wrap; }
     .note-panel a { color: #265c46; text-underline-offset: 3px; font-weight: 600; }
     .note-panel a:hover { color: #143525; }
-    .note-tools, .note-links { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+    .note-tools { display: flex; gap: 4px 8px; align-items: center; flex-wrap: wrap; }
+    .note-links, .note-preview { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
     .note-panel button { min-height: 32px; padding: 3px 7px; background: transparent; color: #36563e; font-size: 12px; }
     .note-panel button:hover { background: #e3ebde; }
-    .note-link { display: inline-flex; max-width: 100%; align-items: center; gap: 3px; vertical-align: middle; }
+    .note-link { display: flex; align-items: center; gap: 6px; }
     .note-link a { min-width: 0; }
-    .note-link button { padding: 0 5px; min-height: 26px; color: #526950; font-weight: 400; }
+    .note-link button { flex-shrink: 0; padding: 0 5px; min-height: 26px; color: #526950; font-weight: 400; }
     #link-dialog { width: min(390px, 92vw); color: inherit; }
     #link-dialog h2 { margin: 0 0 14px; }
     #link-dialog label { display: block; font-size: 13px; font-weight: 600; margin-top: 12px; }
@@ -543,7 +544,7 @@
         preview.replaceChildren();
         let position = 0;
         for (const link of noteLinks(editor.value)) {
-          if (!editing) preview.append(editor.value.slice(position, link.start));
+          if (!editing) preview.append(editor.value.slice(position, link.start).trim());
           const group = document.createElement('span');
           group.className = 'note-link';
           const anchor = document.createElement('a');
@@ -562,7 +563,7 @@
           preview.append(group);
           position = link.end;
         }
-        if (!editing) preview.append(editor.value.slice(position));
+        if (!editing) preview.append(editor.value.slice(position).trim());
       }
 
       function openLink(existing) {
@@ -597,7 +598,7 @@
           }
           const name = linkName.value.trim().replace(/[\\[\]]/g, '\\$&');
           const href = url.replace(/\(/g, '%28').replace(/\)/g, '%29');
-          const prefix = !existing && start === end && /\S$/.test(text.slice(0, start)) ? ' ' : '';
+          const prefix = !existing && start === end && /\S$/.test(text.slice(0, start)) ? '\n' : '';
           apply(prefix + (name ? '[' + name + '](' + href + ')' : href));
         };
         linkDialog.showModal();
