@@ -26,6 +26,20 @@
     .eyebrow { color: #526950; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 12px; }
     h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.15; letter-spacing: -.045em; font-weight: 650; margin: 0 0 12px; }
     .subtitle { margin: 0; color: #657067; }
+    .shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .shortcuts a, #edit-shortcuts { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 13px; min-height: 42px; background: #fffefa; border: 1px solid #dce2d6; border-radius: 10px; text-decoration: none; color: #36563e; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+    .shortcuts svg, .shortcuts img { flex: none; }
+    #edit-shortcuts { padding: 8px 11px; background: transparent; }
+    .shortcuts a:hover, #edit-shortcuts:hover { background: #e3ebde; border-color: #9db196; }
+    #shortcut-dialog { width: min(520px, 94vw); color: inherit; }
+    #shortcut-dialog p { font-size: 13px; color: #526950; margin: 5px 0 12px; }
+    #shortcut-dialog label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 10px; }
+    #shortcut-dialog input { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #ccd3c7; border-radius: 7px; font-size: 16px; font-weight: 400; }
+    #shortcut-dialog .backup-actions { justify-content: flex-end; }
+    @media (max-width: 510px) {
+      .shortcuts { display: grid; grid-template-columns: 1fr 1fr; }
+      .shortcuts a { padding: 8px; gap: 5px; font-size: 13px; }
+    }
     .workspace { background: #fffefa; border: 1px solid #dfE3d9; border-radius: 16px; padding: 28px; box-shadow: 0 8px 32px #29382f05; }
     input, button { font: inherit; }
     button { cursor: pointer; border-radius: 8px; min-height: 44px; padding: 10px 18px; border: 1px solid transparent; font-weight: 600; }
@@ -191,6 +205,33 @@
       </div>
       <h1>Study Dashboard</h1>
       <p class="subtitle">Make room for what matters. One task at a time.</p>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="drive-icon" viewBox="0 0 87 78">
+          <path fill="#00ac47" d="M1 50 26 6 43.5 25 29 50z"/>
+          <path fill="#ffba00" d="M61 6 86 50H58L43.5 25z"/>
+          <path fill="#00832d" d="M26 6a11 11 0 0 1 9.5-5.5h16A11 11 0 0 1 61 6L43.5 25z"/>
+          <path fill="#ea4335" d="M58 50h28a11 11 0 0 1-1 9l-7 12a11 11 0 0 1-9.5 5.5H60z"/>
+          <path fill="#2684fc" d="M29 50h29l15 25a11 11 0 0 1-5 1.5H19A11 11 0 0 1 14 75z"/>
+          <path fill="#0066da" d="M1 50h28L14 75a11 11 0 0 1-5-4L2 59z"/>
+        </symbol>
+      </svg>
+      <nav class="shortcuts" aria-label="Study shortcuts">
+        <a id="pres-drive" href="https://drive.google.com/drive/u/0/my-drive" target="_blank" rel="noopener noreferrer">
+          <svg width="21" height="20" aria-hidden="true"><use href="#drive-icon"/></svg>Pres Drive
+        </a>
+        <a id="nyu-drive" href="https://drive.google.com/drive/u/1/my-drive" target="_blank" rel="noopener noreferrer">
+          <svg width="21" height="20" aria-hidden="true"><use href="#drive-icon"/></svg>NYU Drive
+        </a>
+        <a href="https://brightspace.nyu.edu/" target="_blank" rel="noopener noreferrer">
+          <img src="icons/brightspace.ico" alt="" width="20" height="20">Brightspace
+        </a>
+        <button type="button" id="edit-shortcuts" aria-haspopup="dialog" aria-label="Edit Drive accounts" title="Edit Drive accounts">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>
+          </svg>Edit
+        </button>
+      </nav>
+      <p id="shortcut-status" class="app-notice" role="status" hidden></p>
       <p class="app-notice" id="install-help" hidden>In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if offered, then tap Add.</p>
       <p class="app-notice" id="connection-status" role="status" hidden></p>
       <div class="app-notice" id="app-update" role="status" hidden>
@@ -263,6 +304,19 @@
     </section>
     <footer>Your pace. Your progress.</footer>
   </main>
+  <dialog id="shortcut-dialog" class="backup-dialog" aria-labelledby="shortcut-title">
+    <form id="shortcut-form">
+      <h2 id="shortcut-title">Google Drive accounts</h2>
+      <p>By default, Pres opens the first signed-in Google account and NYU the second. Enter your Google emails to keep them matched if the sign-in order changes.</p>
+      <label>Pres Drive<input type="email" id="pres-email" placeholder="First Google account" autocomplete="off"></label>
+      <label>NYU Drive<input type="email" id="nyu-email" placeholder="Second Google account" autocomplete="off"></label>
+      <p>These settings are saved only in this browser.</p>
+      <div class="backup-actions">
+        <button type="button" id="cancel-shortcuts">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="link-dialog" class="backup-dialog" aria-labelledby="link-title">
     <form id="link-form">
       <h2 id="link-title">Insert link</h2>
@@ -1049,7 +1103,7 @@
         activeElement.tagName === 'TEXTAREA' ||
         (activeElement.tagName === 'INPUT' && ['text', 'search'].includes(activeElement.type))
       );
-      if (backupPanel.open || linkDialog.open || isTextEditing || !(event.ctrlKey || event.metaKey)) return;
+      if (document.querySelector('dialog[open]') || isTextEditing || !(event.ctrlKey || event.metaKey)) return;
       if (event.key.toLowerCase() === 'z' && !event.shiftKey) {
         event.preventDefault();
         undoChange();
@@ -1138,6 +1192,58 @@
       notesInput.value = '';
       input.focus();
     });
+  </script>
+  <script>
+    const shortcutKey = 'study-dashboard-shortcuts';
+    const shortcutDialog = document.querySelector('#shortcut-dialog');
+    const shortcutStatus = document.querySelector('#shortcut-status');
+    const presEmail = document.querySelector('#pres-email');
+    const nyuEmail = document.querySelector('#nyu-email');
+    let shortcuts = { pres: '', nyu: '' };
+
+    function renderShortcuts() {
+      for (const account of ['pres', 'nyu']) {
+        const link = document.querySelector('#' + account + '-drive');
+        const email = shortcuts[account];
+        link.href = email ? 'https://drive.google.com/drive/my-drive?authuser=' + encodeURIComponent(email)
+                          : link.dataset.default;
+        link.title = email || (account === 'pres' ? 'First Google account' : 'Second Google account');
+      }
+    }
+
+    document.querySelector('#edit-shortcuts').addEventListener('click', () => {
+      presEmail.value = shortcuts.pres;
+      nyuEmail.value = shortcuts.nyu;
+      shortcutDialog.showModal();
+    });
+    document.querySelector('#cancel-shortcuts').addEventListener('click', () => shortcutDialog.close());
+    document.querySelector('#shortcut-form').addEventListener('submit', event => {
+      event.preventDefault();
+      shortcuts = { pres: presEmail.value, nyu: nyuEmail.value };
+      renderShortcuts();
+      shortcutDialog.close();
+      try {
+        localStorage.setItem(shortcutKey, JSON.stringify(shortcuts));
+        shortcutStatus.hidden = true;
+      } catch {
+        shortcutStatus.textContent = 'Shortcuts updated for this visit only. Browser storage is unavailable.';
+        shortcutStatus.hidden = false;
+      }
+    });
+
+    for (const link of document.querySelectorAll('#pres-drive, #nyu-drive')) {
+      link.dataset.default = link.href;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(shortcutKey));
+      if (saved && typeof saved.pres === 'string' && typeof saved.nyu === 'string') {
+        shortcuts = saved;
+      }
+    } catch {
+      shortcutStatus.textContent = 'Could not load saved shortcuts. Using the default links.';
+      shortcutStatus.hidden = false;
+    }
+    renderShortcuts();
   </script>
 </body>
 </html>
