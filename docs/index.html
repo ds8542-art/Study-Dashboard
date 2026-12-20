@@ -12,7 +12,7 @@
   <style>
     :root { color-scheme: light; font-family: 'Segoe UI', sans-serif; color: #29382f; background: #f5f4ef; }
     * { box-sizing: border-box; }
-    body { margin: 0; line-height: 1.6; padding: 64px 24px; }
+    body { margin: 0; line-height: 1.6; padding: 16px 24px 64px; }
     main { max-width: 720px; margin: auto; }
     header { margin-bottom: 32px; }
     .app-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
@@ -26,10 +26,10 @@
     .eyebrow { color: #526950; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 12px; }
     h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.15; letter-spacing: -.045em; font-weight: 650; margin: 0 0 12px; }
     .subtitle { margin: 0; color: #657067; }
-    .shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-    .shortcuts a, #edit-shortcuts { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 13px; min-height: 42px; background: #fffefa; border: 1px solid #dce2d6; border-radius: 10px; text-decoration: none; color: #36563e; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-    .shortcuts svg, .shortcuts img { flex: none; }
-    #edit-shortcuts { padding: 8px 11px; background: transparent; }
+    .shortcuts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 16px; }
+    .shortcuts a, #edit-shortcuts { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; min-height: 36px; background: #fffefa; border: 1px solid #dce2d6; border-radius: 10px; text-decoration: none; color: #36563e; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+    .shortcuts svg, .shortcuts img { flex: none; width: 16px; height: 16px; }
+    #edit-shortcuts { padding: 6px 9px; background: transparent; }
     .shortcuts a:hover, #edit-shortcuts:hover { background: #e3ebde; border-color: #9db196; }
     #shortcut-dialog { width: min(520px, 94vw); color: inherit; }
     #shortcut-dialog p { font-size: 13px; color: #526950; margin: 5px 0 12px; }
@@ -37,8 +37,8 @@
     #shortcut-dialog input { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #ccd3c7; border-radius: 7px; font-size: 16px; font-weight: 400; }
     #shortcut-dialog .backup-actions { justify-content: flex-end; }
     @media (max-width: 510px) {
-      .shortcuts { display: grid; grid-template-columns: 1fr 1fr; }
-      .shortcuts a { padding: 8px; gap: 5px; font-size: 13px; }
+      .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 140px)); }
+      .shortcuts a, #edit-shortcuts { padding: 6px; gap: 5px; min-height: 40px; }
     }
     .workspace { background: #fffefa; border: 1px solid #dfE3d9; border-radius: 16px; padding: 28px; box-shadow: 0 8px 32px #29382f05; }
     input, button { font: inherit; }
@@ -182,7 +182,7 @@
     .calendar-task.complete { color: #657067; background: #e5e9e1; text-decoration: line-through; }
     footer { text-align: center; font-size: 12px; color: #6a7469; margin-top: 22px; }
     @media (max-width: 480px) {
-      body { padding: 32px 16px; }
+      body { padding: 12px 16px 32px; }
       .workspace { padding: 20px 16px; }
       #task-form { grid-template-columns: 1fr; gap: 12px; }
       .form-field:first-child { grid-column: auto; }
@@ -197,6 +197,22 @@
   </style>
 </head>
 <body>
+  <nav class="shortcuts" aria-label="Study shortcuts">
+    <a id="pres-drive" href="https://drive.google.com/drive/u/0/my-drive" target="_blank" rel="noopener noreferrer">
+      <svg width="21" height="20" aria-hidden="true"><use href="#drive-icon"/></svg>Pres Drive
+    </a>
+    <a id="nyu-drive" href="https://drive.google.com/drive/u/1/my-drive" target="_blank" rel="noopener noreferrer">
+      <svg width="21" height="20" aria-hidden="true"><use href="#drive-icon"/></svg>NYU Drive
+    </a>
+    <a href="https://brightspace.nyu.edu/" target="_blank" rel="noopener noreferrer">
+      <img src="icons/brightspace.ico" alt="" width="20" height="20">Brightspace
+    </a>
+    <button type="button" id="edit-shortcuts" aria-haspopup="dialog" aria-label="Edit Drive accounts" title="Edit Drive accounts">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>
+      </svg>Edit
+    </button>
+  </nav>
   <main>
     <header>
       <div class="app-bar">
@@ -215,22 +231,6 @@
           <path fill="#0066da" d="M1 50h28L14 75a11 11 0 0 1-5-4L2 59z"/>
         </symbol>
       </svg>
-      <nav class="shortcuts" aria-label="Study shortcuts">
-        <a id="pres-drive" href="https://drive.google.com/drive/u/0/my-drive" target="_blank" rel="noopener noreferrer">
-          <svg width="21" height="20" aria-hidden="true"><use href="#drive-icon"/></svg>Pres Drive
-        </a>
-        <a id="nyu-drive" href="https://drive.google.com/drive/u/1/my-drive" target="_blank" rel="noopener noreferrer">
-          <svg width="21" height="20" aria-hidden="true"><use href="#drive-icon"/></svg>NYU Drive
-        </a>
-        <a href="https://brightspace.nyu.edu/" target="_blank" rel="noopener noreferrer">
-          <img src="icons/brightspace.ico" alt="" width="20" height="20">Brightspace
-        </a>
-        <button type="button" id="edit-shortcuts" aria-haspopup="dialog" aria-label="Edit Drive accounts" title="Edit Drive accounts">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>
-          </svg>Edit
-        </button>
-      </nav>
       <p id="shortcut-status" class="app-notice" role="status" hidden></p>
       <p class="app-notice" id="install-help" hidden>In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if offered, then tap Add.</p>
       <p class="app-notice" id="connection-status" role="status" hidden></p>
