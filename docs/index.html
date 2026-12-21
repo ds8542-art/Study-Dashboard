@@ -19,7 +19,8 @@
     header { margin-bottom: 32px; }
     .app-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; }
     .app-bar .eyebrow { margin: 0; }
-    #sync-open { margin-left: auto; }
+    #sync-open { grid-column: -2 / -1; overflow-wrap: anywhere; }
+    #sync-manage { margin: 0 32px 12px 0; }
     #sync-dialog { width: min(440px, 94vw); color: inherit; overflow-wrap: anywhere; font-size: 14px; }
     #sync-dialog h2 { margin: 0; }
     .app-action { background: #e3ebde; color: #36563e; font-size: 13px; padding: 6px 12px; min-height: 36px; }
@@ -31,7 +32,7 @@
     .eyebrow { color: #526950; font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; margin: 0 0 12px; }
     h1 { font-size: clamp(32px, 6vw, 44px); line-height: 1.15; letter-spacing: -.045em; font-weight: 650; margin: 0 0 12px; }
     .subtitle { margin: 0; color: #657067; }
-    .shortcuts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 16px; }
+    .shortcuts { display: grid; grid-template-columns: repeat(4, auto); justify-content: end; gap: 6px; margin-bottom: 16px; }
     .shortcuts a, #edit-shortcuts { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px; min-height: 36px; background: #fffefa; border: 1px solid #dce2d6; border-radius: 10px; text-decoration: none; color: #36563e; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
     .shortcuts svg, .shortcuts img { flex: none; width: 16px; height: 16px; }
     #edit-shortcuts { padding: 6px 9px; background: transparent; }
@@ -41,7 +42,7 @@
     #shortcut-dialog label { font-size: 13px; font-weight: 600; display: block; margin-bottom: 10px; }
     #shortcut-dialog input { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #ccd3c7; border-radius: 7px; font-size: 16px; font-weight: 400; }
     #shortcut-dialog .backup-actions { justify-content: flex-end; }
-    @media (max-width: 510px) {
+    @media (max-width: 560px) {
       .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 140px)); }
       .shortcuts a, #edit-shortcuts { padding: 6px; gap: 5px; min-height: 40px; }
     }
@@ -113,12 +114,13 @@
     li.drag-over { border-color: #7d9c75; box-shadow: 0 -3px 0 #7d9c75; }
     li.drag-over-after { border-color: #7d9c75; box-shadow: 0 3px 0 #7d9c75; }
     li::marker { color: #687562; font-size: 12px; font-variant-numeric: tabular-nums; }
-    li label { display: inline-flex; align-items: flex-start; gap: 12px; width: calc(100% - 100px); padding-right: 8px; vertical-align: middle; cursor: pointer; }
+    li label { display: inline-flex; align-items: flex-start; gap: 12px; width: calc(100% - 182px); padding-right: 8px; vertical-align: middle; cursor: pointer; }
     li label span { min-width: 0; }
     .task-description { overflow-wrap: anywhere; }
     .priority-star { flex-shrink: 0; color: #c58a24; font-size: 17px; line-height: 1.2; }
     .task-class, .task-due-date { flex-shrink: 0; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; line-height: 1.4; }
-    .task-tag-control { position: absolute; top: 9px; right: 42px; width: 140px; max-width: calc(100% - 100px); min-height: 24px; border-radius: 999px; padding: 2px 8px; text-align: center; overflow-wrap: anywhere; }
+    .task-tag-control { position: relative; max-width: 100%; min-height: 24px; border-radius: 999px; padding: 2px 8px; text-align: center; overflow-wrap: anywhere; }
+    .task-tag-control:focus-within { outline: 2px solid #36563e; }
     .task-tag-display { display: block; font-size: 11px; font-weight: 700; line-height: 1.4; }
     .task-tag-select { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; cursor: pointer; }
     .task-tag-select:focus-visible { opacity: .15; outline-offset: 1px; }
@@ -186,16 +188,66 @@
     .calendar-task { display: block; margin-top: 5px; padding: 4px 6px; border-radius: 5px; font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
     .calendar-task.complete { color: #657067; background: #e5e9e1; text-decoration: line-through; }
     footer { text-align: center; font-size: 12px; color: #6a7469; margin-top: 22px; }
+    @media (min-width: 681px) {
+      .task-meta { float: right; width: 140px; margin-right: 30px; text-align: center; }
+    }
+    @media (max-width: 680px) {
+      #task-list { padding: 0; list-style: none; }
+      #task-list > li {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 10px 8px;
+        padding: 14px 12px 10px;
+        margin: 12px 0;
+        border-radius: 12px;
+      }
+      #task-list > li > label {
+        grid-column: 1 / -1;
+        width: 100%;
+        padding-right: 36px;
+        gap: 9px;
+        line-height: 1.4;
+        font-weight: 600;
+      }
+      #task-list input[type="checkbox"] { width: 20px; height: 20px; margin-top: 1px; }
+      .remove-button { top: 3px; right: 2px; width: 42px; min-height: 44px; }
+      .task-meta { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+      .task-tag-control { padding: 7px 12px; }
+      .task-tag-display, .task-due-date { font-size: 12px; }
+      .task-due-date { color: #685a41; padding: 0; }
+      .notes-toggle, .subtask-toggle, .notes-toggle.details-open.details-method-2 {
+        margin: 0;
+        width: 100%;
+        min-height: 44px;
+        padding: 6px;
+        background: #edf1e8;
+        color: #36563e;
+        font-size: 13px;
+        text-align: center;
+      }
+      .notes-toggle, .subtask-toggle { grid-row: 3; }
+      #task-list button[aria-expanded="true"] { background: #dce8d6; }
+      .note-panel, .subtask-panel { grid-column: 1 / -1; margin: 0; min-width: 0; font-size: 14px; }
+      .subtask-panel { padding: 0; border: 0; }
+      .subtask { font-size: 14px; gap: 10px; }
+      .subtask-form { width: 100%; max-width: none; }
+      .subtask-form input { flex: 1; width: 0; min-height: 42px; }
+      .subtask-form input, .task-notes-editor { font-size: 16px; }
+      .subtask-form button, .subtask-remove, .note-panel button { min-width: 40px; min-height: 40px; }
+      .filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+      .filter-bar label { grid-row: 1; }
+      .filter-bar select { width: 100%; min-height: 42px; }
+    }
     @media (max-width: 480px) {
-      body { padding: 12px 16px 32px; }
-      .workspace { padding: 20px 16px; }
+      body { padding: 12px 10px 32px; }
+      .workspace { padding: 18px 12px; }
+      .tabs { gap: 0; justify-content: space-between; }
+      .tab-button { font-size: 13px; padding: 8px 4px; min-height: 44px; }
+      #open-backup { margin: 0; }
+      .list-heading { margin-top: 22px; gap: 6px; }
       #task-form { grid-template-columns: 1fr; gap: 12px; }
       .form-field:first-child { grid-column: auto; }
       #task-form button { width: 100%; }
-      li { padding: 12px 8px; }
-      li button { min-height: 44px; }
-      .subtask-toggle { margin-left: 24px; }
-      .subtask-panel { margin-left: 24px; }
       .calendar-day { min-height: 78px; padding: 5px; }
       .calendar-task { font-size: 10px; padding: 3px 4px; }
     }
@@ -217,12 +269,12 @@
         <path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>
       </svg>Edit
     </button>
+    <button class="app-action" id="sync-open" type="button" aria-haspopup="dialog">Sync</button>
   </nav>
   <main>
     <header>
       <div class="app-bar">
         <p class="eyebrow">A little focus, every day</p>
-        <button class="app-action" id="sync-open" type="button" aria-haspopup="dialog">Sync</button>
         <button class="app-action" id="install-app" type="button" aria-controls="install-help" hidden>Install app</button>
       </div>
       <h1>Study Dashboard</h1>
@@ -355,6 +407,7 @@
     </form>
   </dialog>
   <dialog id="backup-panel" class="backup-dialog" aria-label="Backup and share">
+    <button class="app-action" id="sync-manage" type="button" aria-haspopup="dialog" hidden>Manage sync</button>
     <button id="close-backup" class="backup-close" type="button" aria-label="Close backup and share">×</button>
     <div class="backup-card">
       <h2>Portable seed</h2>
@@ -965,8 +1018,11 @@
 
       label.append(checkbox, text);
       if (item.priorityHigh) label.append(priorityStar);
-      if (item.dueDate) label.append(dueDateBadge);
-      task.append(label, tagControl, notesToggle, notePanel);
+      const metadata = document.createElement('div');
+      metadata.className = 'task-meta';
+      metadata.append(tagControl);
+      if (item.dueDate) metadata.append(dueDateBadge);
+      task.append(label, metadata, notesToggle, notePanel);
       task.append(subtaskToggle, subtaskPanel, removeButton);
       taskList.append(task);
       renderSubtasks();

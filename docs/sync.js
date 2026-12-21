@@ -3,8 +3,16 @@
   const open = el('open'), login = el('login'), out = el('out');
   const local = el('local'), cloud = el('cloud'), retry = el('retry');
   const config = window.dashboardFirebaseConfig;
-  open.onclick = () => el('dialog').showModal();
+  const manage = el('manage');
+  open.onclick = manage.onclick = () => el('dialog').showModal();
+  // Keep routine background saves from shifting the dashboard on every edit.
+  let synced = false;
   function status(label, message) {
+    if (label === 'Synced') synced = true;
+    if (['Sync', 'Sync setup', 'Sync paused', 'Review sync'].includes(label)) synced = false;
+    open.hidden = synced;
+    manage.hidden = !synced;
+    manage.textContent = label + ' · Manage sync';
     open.textContent = label;
     el('status').textContent = message;
   }
@@ -160,6 +168,7 @@
     retry.onclick = watch;
     authApi.onAuthStateChanged(auth, user => {
       reset();
+      if (user?.uid !== account?.uid) synced = false;
       account = user;
       login.hidden = !!user;
       out.hidden = !user;
