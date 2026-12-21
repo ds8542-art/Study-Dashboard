@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/dashboard/tasks {
+      function owner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      allow get: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['list'])
+        && request.resource.data.list is string
+        && request.resource.data.list.size() <= 900000;
+    }
+  }
+}

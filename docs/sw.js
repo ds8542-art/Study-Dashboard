@@ -1,11 +1,11 @@
 // Bump this release whenever publishing changes to the cached files.
-const release = '6';
+const release = '7';
 const prefix = 'study-dashboard:' + self.registration.scope + ':';
 const cacheName = prefix + release;
 const root = self.registration.scope;
 const entry = new URL('index.html', root).href;
 const files = [
-  entry, 'pwa.js', 'manifest.webmanifest', 'icons/icon-192.png',
+  entry, 'pwa.js', 'firebase-config.js', 'sync.js', 'manifest.webmanifest', 'icons/icon-192.png',
   'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/brightspace.ico'
 ].map(path => new URL(path, root).href);
 
