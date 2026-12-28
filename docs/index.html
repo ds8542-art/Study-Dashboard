@@ -269,6 +269,41 @@
       .calendar-day { min-height: 78px; padding: 5px; }
       .calendar-task { font-size: 10px; padding: 3px 4px; }
     }
+    .list-actions { display: flex; gap: 6px; }
+    .list-actions button:disabled { opacity: .5; cursor: default; }
+    #compact-toggle[aria-pressed="true"] { background: #36563e; color: white; }
+    #delete-notice:not([hidden]) {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 5;
+      display: flex; align-items: center; gap: 16px; padding: 6px 8px 6px 16px;
+      background: #29382f; color: white; border-radius: 12px; font-size: 14px; white-space: nowrap;
+    }
+    .row-toggle { display: none; }
+    .compact .row-toggle {
+      display: grid; place-items: center; position: absolute; right: 2px; top: 2px;
+      width: 38px; min-height: 38px; padding: 0; color: #36563e; background: transparent;
+    }
+    .row-toggle::before {
+      content: ''; width: 7px; height: 7px; border: solid currentColor;
+      border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px);
+    }
+    .row-toggle[aria-expanded="true"]::before { transform: rotate(225deg); }
+    .compact .assignment-list > li:not(.row-open, .drag-placeholder) {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+      padding: 6px 42px 6px 10px; min-height: 44px; margin: 4px 0; gap: 4px 8px;
+    }
+    .compact li:not(.row-open) > :is(.notes-toggle, .subtask-toggle, .note-panel, .subtask-panel, .remove-button) { display: none; }
+    .compact .assignment-list > li:not(.row-open) > label { width: 100%; padding: 0; gap: 8px; font-size: 14px; }
+    .compact li:not(.row-open) > .task-meta { display: flex; align-items: center; gap: 6px; width: auto; margin: 0; }
+    .compact li:not(.row-open) .task-tag-control { max-width: 110px; }
+    .compact .row-open > .remove-button { right: 42px; }
+    .compact .row-open > label { width: calc(100% - 220px); }
+    .compact .row-open > .task-meta { margin-right: 68px; }
+    @media (max-width: 680px) {
+      .compact .row-open > label { width: 100%; padding-right: 78px; }
+      .compact .row-open > .task-meta { margin-right: 0; }
+      .compact li:not(.row-open) > .task-meta { margin-left: 28px; }
+      .compact li:not(.row-open) .task-tag-control { padding: 4px 8px; }
+    }
   </style>
 </head>
 <body>
@@ -324,7 +359,7 @@
       </div>
       <div class="form-field">
         <label for="class-input">Tag <span>(optional)</span></label>
-        <input id="class-input" type="text" placeholder="e.g. Biology">
+        <input id="class-input" type="text" list="tag-options" autocomplete="off" placeholder="Choose or type a tag">
       </div>
       <div class="form-field">
         <label for="due-date">Due date <span>(optional)</span></label>
@@ -361,8 +396,12 @@
 
     <section id="tasks-panel" class="tab-panel" aria-labelledby="tasks-tab">
       <div class="list-heading">
-      <h2>Your tasks</h2>
-      <p id="progress-counter" role="status">0 of 0 tasks complete</p>
+        <h2>Your tasks</h2>
+        <p id="progress-counter" role="status">0 of 0 tasks complete</p>
+        <div class="list-actions">
+          <button type="button" class="app-action" id="undo" title="Undo last task change (Ctrl/Cmd+Z)" disabled>↶ Undo</button>
+          <button type="button" class="app-action" id="compact-toggle" aria-pressed="false">Compact mode</button>
+        </div>
       </div>
       <p id="empty-message">No tasks yet. Add your first task to get started.</p>
       <p id="storage-message" role="status" hidden></p>
@@ -382,6 +421,10 @@
       <div id="calendar-grid" class="calendar-grid"></div>
     </section>
     </section>
+    <div id="delete-notice" hidden>
+      <span role="status">Task deleted</span>
+      <button type="button" class="app-action" id="undo-delete">Undo</button>
+    </div>
     <footer>Your pace. Your progress.</footer>
   </main>
   <dialog id="sync-dialog" class="backup-dialog" aria-labelledby="sync-title">
@@ -479,6 +522,29 @@
     let lastSavedState = '';
     let dragDropCompleted = false;
     let draggedPlaceholder = null;
+
+    const undoButton = document.querySelector('#undo');
+    const deleteNotice = document.querySelector('#delete-notice');
+    let noticeTimer;
+    undoButton.addEventListener('click', undoChange);
+    document.querySelector('#undo-delete').addEventListener('click', undoChange);
+
+    const compactToggle = document.querySelector('#compact-toggle');
+    const compactKey = 'study-dashboard-compact';
+    function setCompactMode(enabled) {
+      document.querySelector('#tasks-panel').classList.toggle('compact', enabled);
+      compactToggle.setAttribute('aria-pressed', String(enabled));
+    }
+    try {
+      setCompactMode(localStorage.getItem(compactKey) === 'true');
+    } catch { /* Use the default layout when storage is unavailable. */ }
+    compactToggle.addEventListener('click', () => {
+      const enabled = compactToggle.getAttribute('aria-pressed') !== 'true';
+      setCompactMode(enabled);
+      try {
+        localStorage.setItem(compactKey, String(enabled));
+      } catch { /* The preference still applies to this tab. */ }
+    });
 
     function formatDateKey(date) {
       const year = date.getFullYear();
@@ -607,6 +673,9 @@
         redoStack = [];
       }
       lastSavedState = currentState;
+      undoButton.disabled = !undoStack.length;
+      deleteNotice.hidden = true;
+      clearTimeout(noticeTimer);
       updateProgress();
       try {
         localStorage.setItem(storageKey, JSON.stringify(tasks));
@@ -1075,6 +1144,8 @@
         updateTagFilter();
         renderTaskList();
         saveTasks();
+        deleteNotice.hidden = false;
+        noticeTimer = setTimeout(() => { deleteNotice.hidden = true; }, 6000);
       });
 
       label.append(checkbox, text);
@@ -1083,7 +1154,16 @@
       metadata.className = 'task-meta';
       metadata.append(tagControl);
       if (item.dueDate) metadata.append(dueDateBadge);
-      task.append(label, metadata, notesToggle, notePanel);
+      const rowToggle = document.createElement('button');
+      rowToggle.type = 'button';
+      rowToggle.className = 'row-toggle';
+      rowToggle.setAttribute('aria-label', `Task controls for ${description}`);
+      rowToggle.setAttribute('aria-expanded', 'false');
+      rowToggle.addEventListener('click', () => {
+        const expanded = task.classList.toggle('row-open');
+        rowToggle.setAttribute('aria-expanded', String(expanded));
+      });
+      task.append(label, metadata, rowToggle, notesToggle, notePanel);
       task.append(subtaskToggle, subtaskPanel, removeButton);
       list.append(task);
       renderSubtasks();

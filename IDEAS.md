@@ -22,7 +22,7 @@
 - Working through tasks
   - Task aging — Show how long each unfinished task has gone without an update.
   - Stuck button — Break an intimidating assignment into smaller, actionable steps.
-  - Compact mode — Fit more assignments on screen by hiding extra details until you need them.
+  - Compact mode — Fit more assignments on screen by hiding extra details until you need them. ✅
 
 - Completion and progress
   - Completion history — See everything you’ve accomplished by date.
