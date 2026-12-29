@@ -7,6 +7,18 @@
   <meta name="theme-color" content="#36563e">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script>
+    // Safari may snapshot this icon when adding the app to the Home Screen.
+    const touchIcon = document.querySelector('link[rel="apple-touch-icon"]');
+    const darkAppearance = matchMedia('(prefers-color-scheme: dark)');
+    function updateTouchIcon() {
+      touchIcon.href = darkAppearance.matches
+        ? './icons/apple-touch-icon-dark.png'
+        : './icons/apple-touch-icon.png';
+    }
+    updateTouchIcon();
+    darkAppearance.addEventListener('change', updateTouchIcon);
+  </script>
   <link rel="manifest" href="./manifest.webmanifest">
   <script defer src="./pwa.js"></script>
   <script defer src="./firebase-config.js"></script>
