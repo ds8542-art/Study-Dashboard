@@ -1,5 +1,5 @@
 // Bump this release whenever publishing changes to the cached files.
-const release = '13';
+const release = '14';
 const prefix = 'study-dashboard:' + self.registration.scope + ':';
 const cacheName = prefix + release;
 const root = self.registration.scope;

@@ -74,7 +74,7 @@
     .form-field label[for="task-input"] { color: #36563e; font-size: 16px; }
     #task-form #task-input { border: 2px solid #7d9c75; font-size: 16px; }
     .form-notes #task-notes { background: #fffbea; border-color: #ded6b8; }
-    #task-input, #class-input, #due-date { min-width: 0; width: 100%; border: 1px solid #ccd3c7; background: #fff; border-radius: 8px; padding: 11px 14px; color: inherit; text-align: left; }
+    #task-input, #class-input, #group-input, #due-date { min-width: 0; width: 100%; border: 1px solid #ccd3c7; background: #fff; border-radius: 8px; padding: 11px 14px; color: inherit; text-align: left; }
     #task-notes { min-width: 0; width: 100%; min-height: 64px; resize: vertical; border: 1px solid #ccd3c7; background: #fff; border-radius: 8px; padding: 10px 14px; color: inherit; font: inherit; }
     .note-panel { margin: 8px 0 0 30px; cursor: auto; font-size: 13px; }
     .task-notes-editor, .note-preview { width: 100%; min-height: 44px; margin: 0; border: 1px solid #e3e6de; border-radius: 6px; padding: 8px 10px; color: #425145; background: #fffefa; font: inherit; }
@@ -119,7 +119,7 @@
     .tab-button.active { color: #36563e; border-bottom-color: #36563e; }
     .tab-panel[hidden] { display: none; }
     .filter-bar { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 20px; color: #657067; font-size: 12px; }
-    #tag-filter, #due-filter { border: 1px solid #ccd3c7; border-radius: 7px; background: #fff; color: inherit; padding: 7px 10px; font: inherit; }
+    #tag-filter, #due-filter, #task-sort { border: 1px solid #ccd3c7; border-radius: 7px; background: #fff; color: inherit; padding: 7px 10px; font: inherit; }
     .list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
     h2 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -.02em; }
     #progress-counter { font-size: 12px; color: #52624f; margin: 0; background: #edf1e8; padding: 4px 10px; border-radius: 6px; }
@@ -129,8 +129,8 @@
     #completion-history h3 { margin: 12px 0 0; font-size: 13px; color: #52624f; }
     #completion-history ol { margin-top: 6px; }
     @media (prefers-reduced-motion: no-preference) {
-      .assignment-list > li { transition: background-color .32s, border-color .32s, color .32s; }
-      li.finishing > label > input:checked { animation: check-pop .4s ease-out; }
+      .assignment-list > li:not(.group-block) { transition: background-color .32s, border-color .32s, color .32s; }
+      li.finishing > .task-title > input:checked { animation: check-pop .4s ease-out; }
       @keyframes check-pop {
         0% { transform: scale(.75); }
         45% { transform: scale(1.3); box-shadow: 0 0 0 5px #7d9c7533; }
@@ -140,13 +140,56 @@
     li { position: relative; padding: 14px 12px; margin: 8px 0; border: 1px solid #e3e6de; border-radius: 8px; background: #fafbf7; overflow-wrap: anywhere; cursor: grab; }
     li:active { cursor: grabbing; }
     li.dragging { opacity: .45; }
-    li.drag-placeholder { min-height: 52px; border: 2px dashed #7d9c75; background: #f1f6ed; cursor: default; }
     li.drag-over { border-color: #7d9c75; box-shadow: 0 -3px 0 #7d9c75; }
     li.drag-over-after { border-color: #7d9c75; box-shadow: 0 3px 0 #7d9c75; }
     li::marker { color: #687562; font-size: 12px; font-variant-numeric: tabular-nums; }
-    li label { display: inline-flex; align-items: flex-start; gap: 12px; width: calc(100% - 182px); padding-right: 8px; vertical-align: middle; cursor: pointer; }
-    li label span { min-width: 0; }
-    .task-description { overflow-wrap: anywhere; }
+    li .task-title { display: inline-flex; align-items: flex-start; gap: 12px; width: calc(100% - 182px); padding-right: 8px; vertical-align: middle; cursor: pointer; }
+    .task-description, .subtask-text {
+      flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 3px;
+      background: transparent; color: inherit; font: inherit; text-align: left;
+      white-space: pre-wrap; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .task-description:hover, .subtask-text:hover { color: #36563e; }
+    .drag-handle {
+      flex: none; width: 32px; min-height: 38px; margin: -6px -6px -6px -9px; padding: 0;
+      background: transparent; color: #778974; font: 21px/1 sans-serif; cursor: grab;
+      touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    .drag-handle::before {
+      content: ''; display: block; margin: auto; width: 14px; height: 21px;
+      background: radial-gradient(circle, currentColor 1.6px, transparent 2px) 0 0 / 7px 7px;
+    }
+    .drag-handle:hover { background: #e3ebde; }
+    .touch-help { display: none; }
+    @media (pointer: coarse) {
+      .touch-help { display: block; color: #526950; font-size: 12px; margin: 8px 0 0; }
+    }
+    .drag-preview {
+      position: fixed; z-index: 10; left: 50%; transform: translate(-50%, -115%);
+      max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      pointer-events: none; background: #36563e; color: white; border-radius: 8px; padding: 6px 12px; font-size: 14px;
+    }
+    .sort-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; color: #526950; font-size: 13px; }
+    .group-block { list-style: none; background: #f1f5ec; padding: 6px 8px; cursor: default; }
+    .group-header { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+    .group-toggle { flex: 1; padding: 4px; text-align: left; color: #36563e; background: transparent; font-size: 14px; overflow-wrap: anywhere; }
+    .group-toggle::before { content: '▸'; margin-right: 8px; }
+    .group-toggle[aria-expanded="true"]::before { content: '▾'; }
+    .group-toggle span { border-radius: 12px; padding: 3px 9px; }
+    .group-block ol { margin-top: 0; }
+    .task-dialog { width: min(420px, 94vw); color: inherit; font-size: 14px; }
+    .task-dialog label { display: block; margin: 10px 0; font-weight: 600; }
+    .task-dialog input:not([type="checkbox"]), .task-dialog textarea {
+      display: block; margin-top: 4px; width: 100%; min-width: 0; padding: 8px;
+      color: inherit; font: 400 16px/1.5 'Segoe UI', sans-serif; border: 1px solid #ccd3c7; border-radius: 8px;
+    }
+    .task-dialog .backup-actions { justify-content: flex-end; }
+    #group-members { max-height: 42vh; overflow: auto; }
+    #group-members label { display: flex; gap: 10px; overflow-wrap: anywhere; font-weight: 400; padding: 9px 0; margin: 0; border-top: 1px solid #e3e6de; }
+    label.priority-option { display: flex; gap: 7px; align-items: center; align-self: end; width: fit-content; min-height: 50px; padding: 0 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .priority-option:has(:checked) { background: #fff3d9; }
+    .priority-option input[type="checkbox"] { margin: 0; }
+    .priority-option span { color: #b37b18; font-size: 18px; }
     .priority-star { flex-shrink: 0; color: #c58a24; font-size: 17px; line-height: 1.2; }
     .task-class, .task-due-date { flex-shrink: 0; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; line-height: 1.4; }
     .task-tag-control { position: relative; max-width: 100%; min-height: 24px; border-radius: 999px; padding: 2px 8px; text-align: center; overflow-wrap: anywhere; }
@@ -157,7 +200,7 @@
     .task-due-date { color: #85785f; padding: 2px 4px; font-size: 10px; font-weight: 600; }
     input[type="checkbox"] { accent-color: #36563e; width: 18px; height: 18px; margin: 4px 0 0; flex-shrink: 0; cursor: pointer; }
     li.complete { background: #eaf0e5; border-color: #cedbc6; color: #46633e; }
-    input:checked + span { text-decoration: line-through; }
+    input:checked + .task-description { text-decoration: line-through; }
     .remove-button { position: absolute; top: 7px; right: 7px; min-height: 28px; min-width: 28px; padding: 2px 6px; color: #677066; background: transparent; font-size: 20px; font-weight: 400; line-height: 1; vertical-align: middle; }
     .remove-button:hover, .subtask-remove:hover { background: #f5e9e3; color: #8c4032; }
     .subtask-toggle { min-height: 30px; margin: 8px 0 0 30px; padding: 4px 8px; color: #526950; background: transparent; font-size: 12px; }
@@ -166,27 +209,12 @@
     .subtask-panel { margin: 4px 0 0 30px; padding: 8px 0 0 14px; border-left: 2px solid #e1e8dc; }
     .subtask-panel[hidden] { display: none; }
     .subtask-form { display: flex; gap: 6px; margin-top: 8px; }
-    .subtask-form input { min-width: 0; flex: 1; min-height: 28px; border: 1px solid #ccd3c7; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+    .subtask-form textarea { min-width: 0; flex: 1; min-height: 30px; border: 1px solid #ccd3c7; border-radius: 6px; padding: 4px 8px; font: 12px/1.5 'Segoe UI', sans-serif; resize: vertical; overflow-wrap: anywhere; }
     .subtask-form button { min-height: 28px; padding: 3px 9px; color: #fff; background: #526950; font-size: 11px; }
-    .subtask-method-0 { gap: 2px; border-bottom: 1px solid #e3e6de; padding-bottom: 2px; }
-    .subtask-method-0 input { border: 0; border-radius: 0; background: transparent; }
-    .subtask-method-0 button { border: 0; color: #526950; background: transparent; }
-    .subtask-method-1 { max-width: 260px; }
-    .subtask-method-1 input { border-color: transparent; background: #f4f7f0; }
-    .subtask-method-1 button { border-radius: 5px; }
-    .subtask-method-2 { width: max-content; border: 1px solid #e3e6de; border-radius: 999px; padding: 2px 4px 2px 8px; }
-    .subtask-method-2 input { width: 150px; flex: none; border: 0; background: transparent; }
-    .subtask-method-2 button { min-width: 26px; width: 26px; padding: 0; border-radius: 50%; }
-    .subtask-method-3 { border-top: 1px solid #e3e6de; padding-top: 5px; }
-    .subtask-method-3 input { border-width: 0 0 1px; border-radius: 0; background: transparent; }
-    .subtask-method-3 button { color: #526950; background: transparent; border-bottom: 1px solid #526950; }
-    .subtask-method-4 { width: max-content; max-width: 100%; }
-    .subtask-method-4 input { width: 170px; flex: none; border-radius: 999px; }
-    .subtask-method-4 button { border-radius: 999px; }
     .subtask-list { margin: 0; padding: 0; list-style: none; }
     .subtask { position: static; display: flex; align-items: center; gap: 7px; margin: 5px 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #52624f; font-size: 12px; cursor: default; }
     .subtask input { width: 15px; height: 15px; accent-color: #36563e; }
-    .subtask.complete span { text-decoration: line-through; color: #8a9288; }
+    .subtask.complete .subtask-text { text-decoration: line-through; color: #8a9288; }
     .subtask-remove { min-height: 24px; min-width: 24px; margin-left: auto; padding: 1px 5px; color: #677066; background: transparent; font-size: 16px; line-height: 1; }
     #empty-message { text-align: center; color: #6a7469; padding: 36px 16px; margin: 16px 0 0; border: 1px dashed #d5dccf; border-radius: 8px; font-size: 14px; }
     #storage-message { font-size: 13px; color: #8c4032; }
@@ -223,7 +251,7 @@
     }
     @media (max-width: 680px) {
       .assignment-list { padding: 0; list-style: none; }
-      .assignment-list > li {
+      .assignment-list > li:not(.group-block) {
         display: grid;
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         gap: 10px 8px;
@@ -231,7 +259,7 @@
         margin: 12px 0;
         border-radius: 12px;
       }
-      .assignment-list > li > label {
+      .assignment-list > li > .task-title {
         grid-column: 1 / -1;
         width: 100%;
         padding-right: 36px;
@@ -256,13 +284,13 @@
         text-align: center;
       }
       .notes-toggle, .subtask-toggle { grid-row: 3; }
-      .assignment-list button[aria-expanded="true"] { background: #dce8d6; }
+      .assignment-list :is(.notes-toggle, .subtask-toggle)[aria-expanded="true"] { background: #dce8d6; }
       .note-panel, .subtask-panel { grid-column: 1 / -1; margin: 0; min-width: 0; font-size: 14px; }
       .subtask-panel { padding: 0; border: 0; }
       .subtask { font-size: 14px; gap: 10px; }
       .subtask-form { width: 100%; max-width: none; }
-      .subtask-form input { flex: 1; width: 0; min-height: 42px; }
-      .subtask-form input, .task-notes-editor { font-size: 16px; }
+      .subtask-form textarea { flex: 1; width: 0; min-height: 42px; }
+      .subtask-form textarea, .task-notes-editor { font-size: 16px; }
       .subtask-form button, .subtask-remove, .note-panel button { min-width: 40px; min-height: 40px; }
       .filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
       .filter-bar label { grid-row: 1; }
@@ -281,7 +309,7 @@
       .calendar-day { min-height: 78px; padding: 5px; }
       .calendar-task { font-size: 10px; padding: 3px 4px; }
     }
-    .list-actions { display: flex; gap: 6px; }
+    .list-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .list-actions button:disabled { opacity: .5; cursor: default; }
     #compact-toggle[aria-pressed="true"] { background: #36563e; color: white; }
     #delete-notice:not([hidden]) {
@@ -299,22 +327,27 @@
       border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px);
     }
     .row-toggle[aria-expanded="true"]::before { transform: rotate(225deg); }
-    .compact .assignment-list > li:not(.row-open, .drag-placeholder) {
+    .compact .assignment-list > li:not(.row-open, .group-block) {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
       padding: 6px 42px 6px 10px; min-height: 44px; margin: 4px 0; gap: 4px 8px;
     }
     .compact li:not(.row-open) > :is(.notes-toggle, .subtask-toggle, .note-panel, .subtask-panel, .remove-button) { display: none; }
-    .compact .assignment-list > li:not(.row-open) > label { width: 100%; padding: 0; gap: 8px; font-size: 14px; }
+    .compact .assignment-list > li:not(.row-open) > .task-title { width: 100%; padding: 0; gap: 8px; font-size: 14px; }
     .compact li:not(.row-open) > .task-meta { display: flex; align-items: center; gap: 6px; width: auto; margin: 0; }
-    .compact li:not(.row-open) .task-tag-control { max-width: 110px; }
+    .compact li:not(.row-open) > .task-meta .task-tag-control { max-width: 110px; }
     .compact .row-open > .remove-button { right: 42px; }
-    .compact .row-open > label { width: calc(100% - 220px); }
+    .compact .row-open > .task-title { width: calc(100% - 220px); }
     .compact .row-open > .task-meta { margin-right: 68px; }
     @media (max-width: 680px) {
-      .compact .row-open > label { width: 100%; padding-right: 78px; }
+      .drag-handle { width: 36px; min-height: 44px; margin: -10px -5px -10px -10px; }
+      .group-header .drag-handle { margin-left: -5px; }
+      .sort-bar select { min-height: 42px; }
+      .subtask-text { min-height: 40px; }
+      .compact .assignment-list > li:not(.row-open) > .task-title { gap: 7px; }
+      .compact .row-open > .task-title { width: 100%; padding-right: 78px; }
       .compact .row-open > .task-meta { margin-right: 0; }
-      .compact li:not(.row-open) > .task-meta { margin-left: 28px; }
-      .compact li:not(.row-open) .task-tag-control { padding: 4px 8px; }
+      .compact li:not(.row-open) > .task-meta { margin-left: 0; }
+      .compact li:not(.row-open) > .task-meta .task-tag-control { padding: 4px 8px; }
     }
   </style>
 </head>
@@ -364,10 +397,10 @@
       </div>
     </header>
     <section class="workspace" aria-label="Study tasks">
-    <form id="task-form">
+    <form id="task-form" autocomplete="off">
       <div class="form-field">
-        <label for="task-input">Task name</label>
-        <input id="task-input" type="text" placeholder="e.g. Finish biology worksheet" required>
+        <label for="task-input">Task</label>
+        <input id="task-input" type="text" autocomplete="off" placeholder="e.g. Finish biology worksheet" required>
       </div>
       <div class="form-field">
         <label for="class-input">Tag <span>(optional)</span></label>
@@ -375,9 +408,14 @@
       </div>
       <div class="form-field">
         <label for="due-date">Due date <span>(optional)</span></label>
-        <input id="due-date" type="text" inputmode="text" maxlength="10" placeholder="MM/DD, MM/DD/YYYY, or ASAP" aria-describedby="due-date-help">
-        <small id="due-date-help">Year is optional; enter ASAP for high priority.</small>
+        <input id="due-date" type="text" inputmode="text" maxlength="10" placeholder="MM/DD or MM/DD/YYYY">
       </div>
+      <div class="form-field">
+        <label for="group-input">Group tag <span>(optional)</span></label>
+        <input id="group-input" list="group-options" autocomplete="off" placeholder="Choose or create a group">
+        <datalist id="group-options"></datalist>
+      </div>
+      <label class="priority-option"><input id="priority-input" type="checkbox"><span>★</span> ASAP</label>
       <details class="form-notes">
         <summary>Add notes (optional)</summary>
         <textarea id="task-notes" aria-label="Task notes" placeholder="Add instructions, links, or reminders…"></textarea>
@@ -399,6 +437,7 @@
       <label for="due-filter">Due</label>
       <select id="due-filter">
         <option value="">All dates</option>
+        <option value="asap">★ ASAP</option>
         <option value="today">Today</option>
         <option value="week">This week</option>
         <option value="overdue">Overdue</option>
@@ -411,10 +450,20 @@
         <h2>Your tasks</h2>
         <p id="progress-counter" role="status">0 of 0 tasks complete</p>
         <div class="list-actions">
+          <button type="button" class="app-action" id="group-tasks">Group tasks</button>
           <button type="button" class="app-action" id="undo" title="Undo last task change (Ctrl/Cmd+Z)" disabled>↶ Undo</button>
           <button type="button" class="app-action" id="compact-toggle" aria-pressed="false">Compact mode</button>
         </div>
       </div>
+      <div class="sort-bar">
+        <label for="task-sort">Sort by</label>
+        <select id="task-sort">
+          <option value="manual">Manual order</option>
+          <option value="asap">ASAP first, then due date</option>
+          <option value="date">Due date</option>
+        </select>
+      </div>
+      <p class="touch-help">Hold text for 2 seconds to edit. In manual order, drag the dots to move tasks or groups.</p>
       <p id="empty-message">No tasks yet. Add your first task to get started.</p>
       <p id="storage-message" role="status" hidden></p>
       <ol id="task-list" class="assignment-list"></ol>
@@ -439,6 +488,35 @@
     </div>
     <footer>Your pace. Your progress.</footer>
   </main>
+  <dialog id="edit-dialog" class="backup-dialog task-dialog" aria-labelledby="edit-title">
+    <form id="edit-form" autocomplete="off">
+      <h2 id="edit-title">Edit task</h2>
+      <label>Text<textarea id="edit-text" rows="3" autocomplete="off" required></textarea></label>
+      <div id="edit-fields">
+        <label>Tag<input id="edit-tag" list="tag-options"></label>
+        <label>Group tag<input id="edit-group" list="group-options" placeholder="Leave blank to ungroup"></label>
+        <label>Due date<input id="edit-date" type="date"></label>
+        <label class="priority-option"><input id="edit-priority" type="checkbox"><span>★</span> ASAP</label>
+      </div>
+      <div class="backup-actions">
+        <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        <button class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="group-dialog" class="backup-dialog task-dialog" aria-labelledby="group-title">
+    <form id="group-form" autocomplete="off">
+      <h2 id="group-title">Group tasks</h2>
+      <label>Group tag<input id="group-tag" list="group-options" placeholder="Choose or create a group" required></label>
+      <p>Select tasks to include. Each task can belong to one group.</p>
+      <div id="group-members"></div>
+      <div class="backup-actions">
+        <button type="button" id="ungroup">Ungroup all</button>
+        <button type="button" onclick="this.closest('dialog').close()">Cancel</button>
+        <button class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="sync-dialog" class="backup-dialog" aria-labelledby="sync-title">
     <h2 id="sync-title">Task sync</h2>
     <p id="sync-status" role="status">Loading…</p>
@@ -511,6 +589,9 @@
     const input = document.querySelector('#task-input');
     const classInput = document.querySelector('#class-input');
     const dueDateInput = document.querySelector('#due-date');
+    const priorityInput = document.querySelector('#priority-input');
+    const groupInput = document.querySelector('#group-input');
+    const taskSort = document.querySelector('#task-sort');
     const notesInput = document.querySelector('#task-notes');
     const taskList = document.querySelector('#task-list');
     const emptyMessage = document.querySelector('#empty-message');
@@ -528,12 +609,15 @@
     const today = new Date();
     let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     let tasks = [];
-    let draggedItem = null;
+    let activeDrag = null;
     let undoStack = [];
     let redoStack = [];
     let lastSavedState = '';
-    let dragDropCompleted = false;
-    let draggedPlaceholder = null;
+    const collapsedGroups = new Set();
+    const collapseKey = storageKey + ':collapsed';
+    try {
+      JSON.parse(localStorage.getItem(collapseKey) || '[]').forEach(tag => collapsedGroups.add(tag));
+    } catch { /* Start with open groups. */ }
 
     const undoButton = document.querySelector('#undo');
     const deleteNotice = document.querySelector('#delete-notice');
@@ -607,8 +691,9 @@
       const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay());
       const weekEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (6 - today.getDay()));
       return tasks.filter(task => {
-        if (tagFilter.value && task.tagName !== tagFilter.value) return false;
+        if (tagFilter.value && ![task.tagName, task.groupTag].includes(tagFilter.value)) return false;
         if (!dueFilter.value) return true;
+        if (dueFilter.value === 'asap') return task.priorityHigh;
         if (dueFilter.value === 'none') return !task.dueDate;
         if (dueFilter.value === 'today') return task.dueDate === todayKey;
         if (dueFilter.value === 'overdue') return Boolean(task.dueDate) && task.dueDate < todayKey;
@@ -621,7 +706,9 @@
 
     function updateTagFilter() {
       const selectedTag = tagFilter.value;
-      const tagNames = [...new Set(tasks.map(task => task.tagName).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const groupTags = [...new Set(tasks.map(task => task.groupTag).filter(Boolean))].sort();
+      document.querySelector('#group-options').replaceChildren(...groupTags.map(tag => new Option(tag, tag)));
+      const tagNames = [...new Set([...tasks.map(task => task.tagName).filter(Boolean), ...groupTags])].sort((a, b) => a.localeCompare(b));
       tagFilter.replaceChildren(new Option('All tags', ''));
       tagOptions.replaceChildren();
       tagNames.forEach(tag => {
@@ -636,10 +723,29 @@
     }
 
     function renderTaskList() {
+      activeDrag?.cancel();
       taskList.replaceChildren();
       const filteredTasks = visibleTasks();
       const finished = filteredTasks.filter(task => task.complete);
-      filteredTasks.filter(task => !task.complete).forEach(task => renderTask(task, taskList));
+      const pending = filteredTasks.filter(task => !task.complete);
+      document.querySelector('#group-tasks').disabled = !tasks.some(task => !task.complete);
+      if (taskSort.value !== 'manual') {
+        pending.sort((a, b) => {
+          const priority = taskSort.value === 'asap' ? Number(b.priorityHigh) - Number(a.priorityHigh) : 0;
+          return priority || (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+        });
+      }
+      // The earliest matching member determines the position of its whole group.
+      const blocks = new Map();
+      for (const item of pending) {
+        const key = item.groupTag || item;
+        if (!blocks.has(key)) blocks.set(key, []);
+        blocks.get(key).push(item);
+      }
+      for (const [key, members] of blocks) {
+        if (typeof key === 'string') renderGroup(key, members);
+        else renderTask(key, taskList);
+      }
       const section = document.querySelector('#completed');
       section.hidden = !finished.length;
       section.querySelector('summary').textContent = `Completed (${finished.length}) · Completion history`;
@@ -665,7 +771,7 @@
         emptyMessage.textContent = 'No tasks yet. Add your first task to get started.';
         emptyMessage.hidden = false;
       } else if (filteredTasks.length === 0) {
-        emptyMessage.textContent = 'No tasks match this tag.';
+        emptyMessage.textContent = 'No tasks match these filters.';
         emptyMessage.hidden = false;
       } else {
         emptyMessage.hidden = true;
@@ -878,8 +984,8 @@
         render(editing);
         if (editing) editor.focus();
       });
-      panel.open = () => {
-        const editing = !noteLinks(editor.value).length;
+      panel.open = (previewOnly = false) => {
+        const editing = !previewOnly && !noteLinks(editor.value).length;
         render(editing);
         if (editing) editor.focus();
       };
@@ -892,12 +998,265 @@
       deleteLink.onclick = null;
     });
 
+    function setCollapsed(tag, collapsed) {
+      if (collapsed) collapsedGroups.add(tag);
+      else collapsedGroups.delete(tag);
+      try {
+        localStorage.setItem(collapseKey, JSON.stringify([...collapsedGroups]));
+      } catch { /* Use the in-memory preference. */ }
+    }
+
+    function renderGroup(tag, members) {
+      const block = document.createElement('li');
+      block.className = 'group-block';
+      const header = document.createElement('div');
+      header.className = 'group-header';
+      const toggle = document.createElement('button');
+      toggle.className = 'group-toggle';
+      const badge = document.createElement('span');
+      badge.textContent = tag;
+      badge.style.background = tagColor(tag);
+      badge.style.color = tagTextColor(tag);
+      toggle.append(badge, ' (' + members.length + ')');
+      const edit = document.createElement('button');
+      edit.className = 'app-action';
+      edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', 'Edit group ' + tag);
+      edit.onclick = () => openGroupEditor(tag);
+      const list = document.createElement('ol');
+      list.className = 'assignment-list';
+      list.hidden = collapsedGroups.has(tag);
+      toggle.setAttribute('aria-expanded', String(!list.hidden));
+      toggle.onclick = () => {
+        list.hidden = !list.hidden;
+        setCollapsed(tag, list.hidden);
+        toggle.setAttribute('aria-expanded', String(!list.hidden));
+      };
+      header.append(toggle, edit);
+      block.append(header, list);
+      taskList.append(block);
+      enableReorder(block, header, members, 'group ' + tag);
+      members.forEach(item => renderTask(item, list));
+    }
+
+    function finishEdit(dialog) {
+      dialog.close();
+      updateTagFilter();
+      renderTaskList();
+      saveTasks();
+    }
+
+    document.querySelector('#group-tasks').onclick = () => openGroupEditor('');
+    function openGroupEditor(original) {
+      const dialog = document.querySelector('#group-dialog');
+      const field = dialog.querySelector('#group-tag');
+      const members = dialog.querySelector('#group-members');
+      const ungroup = dialog.querySelector('#ungroup');
+      dialog.querySelector('h2').textContent = original ? 'Edit group' : 'Group tasks';
+      field.value = original;
+      field.setCustomValidity('');
+      dialog.oninput = () => field.setCustomValidity('');
+      members.replaceChildren();
+      const choices = new Map();
+      for (const item of tasks) {
+        if (item.complete && item.groupTag !== original) continue;
+        const row = document.createElement('label');
+        const check = document.createElement('input');
+        check.type = 'checkbox';
+        check.checked = item.groupTag === original && !!original;
+        const context = [item.tagName, item.groupTag, item.complete && 'Completed'].filter(Boolean);
+        row.append(check, item.description + (context.length ? ' · ' + context.join(' · ') : ''));
+        members.append(row);
+        choices.set(item, check);
+      }
+      ungroup.hidden = !original;
+      ungroup.onclick = () => {
+        for (const item of tasks) if (item.groupTag === original) delete item.groupTag;
+        finishEdit(dialog);
+      };
+      dialog.querySelector('form').onsubmit = event => {
+        event.preventDefault();
+        const tag = field.value.trim();
+        if (!tag || ![...choices.values()].some(check => check.checked)) {
+          field.setCustomValidity(!tag ? 'Enter a group tag.' : 'Select at least one task.');
+          field.reportValidity();
+          return;
+        }
+        for (const [item, check] of choices) {
+          if (check.checked) item.groupTag = tag;
+          else if (original && item.groupTag === original) delete item.groupTag;
+        }
+        setCollapsed(tag, false);
+        finishEdit(dialog);
+      };
+      dialog.showModal();
+    }
+
+    function editTask(item, subtask, refresh) {
+      const dialog = document.querySelector('#edit-dialog');
+      const field = dialog.querySelector('#edit-text');
+      const tag = dialog.querySelector('#edit-tag');
+      const group = dialog.querySelector('#edit-group');
+      const date = dialog.querySelector('#edit-date');
+      const priority = dialog.querySelector('#edit-priority');
+      dialog.querySelector('h2').textContent = subtask ? 'Edit subtask' : 'Edit task';
+      dialog.querySelector('#edit-fields').hidden = !!subtask;
+      field.value = (subtask || item).description;
+      field.setCustomValidity('');
+      field.oninput = () => field.setCustomValidity('');
+      tag.value = item.tagName;
+      group.value = item.groupTag || '';
+      date.value = item.dueDate;
+      priority.checked = item.priorityHigh;
+      dialog.querySelector('form').onsubmit = event => {
+        event.preventDefault();
+        const description = field.value.trim();
+        if (!description) {
+          field.setCustomValidity('Enter some text.');
+          field.reportValidity();
+          return;
+        }
+        if (subtask) {
+          subtask.description = description;
+          dialog.close();
+          refresh();
+          saveTasks();
+          return;
+        }
+        item.description = description;
+        item.tagName = tag.value.trim();
+        item.priorityHigh = priority.checked;
+        item.dueDate = date.value;
+        if (group.value.trim()) {
+          item.groupTag = group.value.trim();
+          setCollapsed(item.groupTag, false);
+        } else delete item.groupTag;
+        finishEdit(dialog);
+      };
+      dialog.showModal();
+    }
+
+    function bindTitle(button, open, edit) {
+      let timer, held = false;
+      button.oncontextmenu = event => event.preventDefault();
+      button.onpointerdown = event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        held = false;
+        button.setPointerCapture(event.pointerId);
+        timer = setTimeout(() => {
+          if (!button.isConnected || activeDrag) return;
+          held = true;
+          edit();
+        }, 2000);
+        button.onpointermove = move => {
+          if (Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) > 10) clearTimeout(timer);
+        };
+      };
+      button.onpointercancel = button.onpointerup = button.onlostpointercapture = () => clearTimeout(timer);
+      button.onclick = event => {
+        if (!held || !event.detail) open();
+        held = false;
+      };
+    }
+
+    // Reorder visible siblings only. Filtered-out and completed tasks keep their slots.
+    function enableReorder(row, header, members, name) {
+      row.members = members;
+      if (taskSort.value !== 'manual') return;
+      const handle = document.createElement('button');
+      handle.type = 'button';
+      handle.className = 'drag-handle';
+      handle.title = 'Drag or use arrow keys to move ' + name;
+      handle.setAttribute('aria-label', 'Move ' + name);
+      header.prepend(handle);
+      const list = row.parentElement;
+
+      function reorder(index) {
+        const rows = [...list.children];
+        const from = rows.indexOf(row);
+        if (index === from || index < 0 || index >= rows.length) return;
+        rows.splice(from, 1);
+        rows.splice(index, 0, row);
+        const ordered = rows.flatMap(element => element.members);
+        const visible = new Set(ordered);
+        let next = 0;
+        tasks = tasks.map(item => visible.has(item) ? ordered[next++] : item);
+        renderTaskList();
+        saveTasks();
+      }
+
+      handle.onkeydown = event => {
+        if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        reorder([...list.children].indexOf(row) + (event.key === 'ArrowDown' ? 1 : -1));
+        const moved = [...taskList.querySelectorAll('li')].find(li => li.members?.[0] === members[0]
+          && li.classList.contains('group-block') === row.classList.contains('group-block'));
+        moved?.querySelector('.drag-handle')?.focus();
+      };
+
+      row.addEventListener('pointerdown', event => {
+        if (activeDrag || !event.isPrimary || event.button !== 0) return;
+        if (event.target !== handle && (event.pointerType !== 'mouse' || event.target !== row)) return;
+        const target = event.target;
+        target.setPointerCapture(event.pointerId);
+        const others = [...list.children].filter(element => element !== row);
+        let y = event.clientY, index, frame, marker;
+        const ghost = document.createElement('div');
+        ghost.className = 'drag-preview';
+        ghost.textContent = name;
+
+        function position() {
+          const edge = 54;
+          if (y < edge) window.scrollBy(0, -9);
+          else if (y > innerHeight - edge) window.scrollBy(0, 9);
+          index = others.findIndex(element => {
+            const rect = element.getBoundingClientRect();
+            return y < rect.top + rect.height / 2;
+          });
+          if (index === -1) index = others.length;
+          marker?.classList.remove('drag-over', 'drag-over-after');
+          marker = others[index] || others.at(-1);
+          marker?.classList.add(index === others.length ? 'drag-over-after' : 'drag-over');
+          ghost.style.top = y + 'px';
+          frame = requestAnimationFrame(position);
+        }
+
+        function cancel() {
+          cancelAnimationFrame(frame);
+          ghost.remove();
+          marker?.classList.remove('drag-over', 'drag-over-after');
+          row.classList.remove('dragging');
+          target.onpointermove = target.onpointerup = target.onpointercancel = target.onlostpointercapture = null;
+          activeDrag = null;
+        }
+        activeDrag = { cancel };
+        target.onpointermove = move => {
+          y = move.clientY;
+          if (frame || Math.abs(event.clientY - y) < 5) return;
+          row.classList.add('dragging');
+          document.body.append(ghost);
+          position();
+        };
+        target.onpointercancel = target.onlostpointercapture = cancel;
+        target.onpointerup = up => {
+          if (frame) {
+            cancelAnimationFrame(frame);
+            y = up.clientY;
+            position();
+          }
+          cancel();
+          if (index !== undefined) reorder(index);
+        };
+      });
+    }
+
     function renderTask(item, list) {
       const { description, tagName } = item;
       const task = document.createElement('li');
-      const label = document.createElement('label');
+      const title = document.createElement('div');
+      title.className = 'task-title';
       const checkbox = document.createElement('input');
-      const text = document.createElement('span');
+      const text = document.createElement('button');
       const priorityStar = document.createElement('span');
       const tagControl = document.createElement('div');
       const tagDisplay = document.createElement('span');
@@ -909,71 +1268,8 @@
       const subtaskPanel = document.createElement('div');
       const removeButton = document.createElement('button');
 
-      task.draggable = true;
-      // Let users select note text without dragging the entire task.
-      task.addEventListener('pointerdown', event => {
-        task.draggable = !notePanel.contains(event.target);
-      });
       task.taskItem = item;
-      task.addEventListener('dragstart', event => {
-        draggedItem = item;
-        dragDropCompleted = false;
-        draggedPlaceholder = document.createElement('li');
-        draggedPlaceholder.className = 'drag-placeholder';
-        draggedPlaceholder.style.height = `${task.offsetHeight}px`;
-        task.before(draggedPlaceholder);
-        task.style.display = 'none';
-        task.classList.add('dragging');
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', item.description);
-      });
-      task.addEventListener('dragover', event => {
-        if (draggedItem && draggedItem !== item && draggedPlaceholder?.parentNode === list) {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = 'move';
-          const dropAfter = event.clientY > task.getBoundingClientRect().top + task.offsetHeight / 2;
-          task.classList.toggle('drag-over', !dropAfter);
-          task.classList.toggle('drag-over-after', dropAfter);
-          if (draggedPlaceholder && draggedPlaceholder !== task) {
-            if (dropAfter && task.nextElementSibling !== draggedPlaceholder) task.after(draggedPlaceholder);
-            if (!dropAfter && task.previousElementSibling !== draggedPlaceholder) task.before(draggedPlaceholder);
-          }
-        }
-      });
-      function commitDraggedOrder() {
-        if (!draggedPlaceholder?.isConnected) return;
-        const source = [...list.children].find(row => row.taskItem === draggedItem);
-        if (!source) return;
-        draggedPlaceholder.replaceWith(source);
-        source.style.display = '';
-        const ordered = [...list.children].map(element => element.taskItem).filter(Boolean);
-        const members = new Set(ordered);
-        let next = 0;
-        tasks = tasks.map(existing => members.has(existing) ? ordered[next++] : existing);
-        dragDropCompleted = true;
-        draggedItem = null;
-        draggedPlaceholder = null;
-        renderTaskList();
-        saveTasks();
-      }
-      task.addEventListener('dragleave', () => task.classList.remove('drag-over', 'drag-over-after'));
-      task.addEventListener('drop', event => {
-        event.preventDefault();
-        task.classList.remove('drag-over', 'drag-over-after');
-        if (!draggedItem || draggedItem === item || draggedPlaceholder?.parentNode !== list) return;
-
-        commitDraggedOrder();
-      });
-      task.addEventListener('dragend', () => {
-        if (!dragDropCompleted && draggedPlaceholder?.isConnected) commitDraggedOrder();
-        if (draggedPlaceholder?.isConnected) draggedPlaceholder.remove();
-        task.style.display = '';
-        if (!dragDropCompleted) renderTaskList();
-        draggedItem = null;
-        draggedPlaceholder = null;
-        task.classList.remove('dragging');
-        document.querySelectorAll('.drag-over, .drag-over-after').forEach(element => element.classList.remove('drag-over', 'drag-over-after'));
-      });
+      checkbox.setAttribute('aria-label', 'Complete ' + description);
 
       checkbox.type = 'checkbox';
       checkbox.checked = item.complete;
@@ -988,7 +1284,7 @@
         task.classList.toggle('finishing', checkbox.checked);
         saveTasks();
         const move = () => {
-          if (!task.isConnected || draggedItem) return;
+          if (!task.isConnected) return;
           const focused = document.activeElement === checkbox;
           const neighbor = task.nextElementSibling?.taskItem || task.previousElementSibling?.taskItem;
           renderTaskList();
@@ -996,7 +1292,7 @@
             const rows = [...document.querySelectorAll('.assignment-list > li')];
             const target = rows.find(row => row.taskItem === neighbor)
               || rows.find(row => row.taskItem === item && row.getClientRects().length);
-            (target?.querySelector('label input') || document.querySelector('#completed summary')).focus();
+            (target?.querySelector('.task-title input') || document.querySelector('#completed summary')).focus();
           }
         };
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) move();
@@ -1004,6 +1300,18 @@
       });
       text.className = 'task-description';
       text.textContent = description;
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'Edit task';
+      edit.onclick = () => editTask(item);
+      notePanel.prepend(edit);
+      bindTitle(text, () => {
+        if (compactToggle.getAttribute('aria-pressed') === 'true') rowToggle.click();
+        else {
+          toggleDetails(true);
+          if (item.subtasks.length && subtaskPanel.hidden !== notePanel.hidden) subtaskToggle.click();
+        }
+      }, () => editTask(item));
       if (item.priorityHigh) {
         priorityStar.className = 'priority-star';
         priorityStar.textContent = '★';
@@ -1053,13 +1361,14 @@
       notesToggle.textContent = 'Details';
       notesToggle.setAttribute('aria-expanded', 'false');
       notesToggle.setAttribute('aria-label', `Toggle details for ${description}`);
-      notesToggle.addEventListener('click', () => {
+      function toggleDetails(previewOnly) {
         notePanel.hidden = !notePanel.hidden;
         notesToggle.classList.toggle('details-open', !notePanel.hidden);
         notesToggle.textContent = notePanel.hidden ? 'Details' : 'Close';
         notesToggle.setAttribute('aria-expanded', String(!notePanel.hidden));
-        if (!notePanel.hidden) notePanel.open();
-      });
+        if (!notePanel.hidden) notePanel.open(previewOnly);
+      }
+      notesToggle.addEventListener('click', () => toggleDetails(false));
       tagControl.append(tagDisplay, tagSelect);
       subtaskToggle.type = 'button';
       subtaskToggle.className = 'subtask-toggle';
@@ -1084,13 +1393,17 @@
           item.subtasks.forEach(subtask => {
             const subtaskRow = document.createElement('li');
             const subtaskCheckbox = document.createElement('input');
-            const subtaskText = document.createElement('span');
+            const subtaskText = document.createElement('button');
             const subtaskRemove = document.createElement('button');
             subtaskRow.className = 'subtask';
             subtaskRow.draggable = false;
             subtaskCheckbox.type = 'checkbox';
             subtaskCheckbox.checked = subtask.complete;
+            subtaskCheckbox.setAttribute('aria-label', 'Complete subtask ' + subtask.description);
+            subtaskText.className = 'subtask-text';
             subtaskText.textContent = subtask.description;
+            const editSubtask = () => editTask(item, subtask, renderSubtasks);
+            bindTitle(subtaskText, editSubtask, editSubtask);
             subtaskRow.classList.toggle('complete', subtask.complete);
             subtaskCheckbox.addEventListener('change', () => {
               subtask.complete = subtaskCheckbox.checked;
@@ -1114,15 +1427,25 @@
         }
 
         const subtaskForm = document.createElement('form');
-        const subtaskInput = document.createElement('input');
+        const subtaskInput = document.createElement('textarea');
         const subtaskAdd = document.createElement('button');
-        const subtaskMethod = 1;
-        subtaskForm.className = `subtask-form subtask-method-${subtaskMethod}`;
-        subtaskInput.type = 'text';
+        subtaskForm.className = 'subtask-form';
+        subtaskInput.autocomplete = 'off';
+        subtaskInput.rows = 1;
+        subtaskInput.addEventListener('input', () => {
+          subtaskInput.style.height = 'auto';
+          subtaskInput.style.height = (subtaskInput.scrollHeight + 2) + 'px';
+        });
+        subtaskInput.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+            event.preventDefault();
+            subtaskForm.requestSubmit();
+          }
+        });
         subtaskInput.placeholder = 'Add a subtask';
         subtaskInput.setAttribute('aria-label', `New subtask for ${description}`);
         subtaskAdd.type = 'submit';
-        subtaskAdd.textContent = subtaskMethod === 2 ? '+' : 'Add';
+        subtaskAdd.textContent = 'Add';
         subtaskAdd.setAttribute('aria-label', 'Add subtask');
         subtaskForm.addEventListener('submit', event => {
           event.preventDefault();
@@ -1134,7 +1457,7 @@
           subtaskPanel.hidden = false;
           subtaskToggle.setAttribute('aria-expanded', 'true');
           saveTasks();
-          subtaskInput.focus();
+          subtaskPanel.querySelector('textarea').focus();
         });
         subtaskForm.append(subtaskInput, subtaskAdd);
         subtaskPanel.append(subtaskForm);
@@ -1160,11 +1483,18 @@
         noticeTimer = setTimeout(() => { deleteNotice.hidden = true; }, 6000);
       });
 
-      label.append(checkbox, text);
-      if (item.priorityHigh) label.append(priorityStar);
+      title.append(checkbox, text);
+      if (item.priorityHigh) title.append(priorityStar);
       const metadata = document.createElement('div');
       metadata.className = 'task-meta';
       metadata.append(tagControl);
+      if (item.complete && item.groupTag) {
+        const group = document.createElement('span');
+        group.className = 'task-class';
+        group.textContent = item.groupTag;
+        group.style.background = tagColor(item.groupTag);
+        metadata.append(group);
+      }
       if (item.dueDate) metadata.append(dueDateBadge);
       const rowToggle = document.createElement('button');
       rowToggle.type = 'button';
@@ -1175,9 +1505,10 @@
         const expanded = task.classList.toggle('row-open');
         rowToggle.setAttribute('aria-expanded', String(expanded));
       });
-      task.append(label, metadata, rowToggle, notesToggle, notePanel);
+      task.append(title, metadata, rowToggle, notesToggle, notePanel);
       task.append(subtaskToggle, subtaskPanel, removeButton);
       list.append(task);
+      enableReorder(task, title, [item], description);
       renderSubtasks();
     }
 
@@ -1253,6 +1584,7 @@
         lines.push(`${index + 1}. [${task.complete ? 'x' : ' '}] ${task.description}`);
         if (task.priorityHigh) lines.push('   Priority: ASAP');
         if (task.tagName) lines.push(`   Tag: ${task.tagName}`);
+        if (task.groupTag) lines.push(`   Group: ${task.groupTag}`);
         if (task.dueDate) lines.push(`   Due: ${task.dueDate}`);
         if (task.notes) lines.push(`   Notes: ${task.notes.replace(/\n/g, '\n   ')}`);
         task.subtasks.forEach(subtask => lines.push(`   - [${subtask.complete ? 'x' : ' '}] ${subtask.description}`));
@@ -1352,6 +1684,7 @@
         (typeof item.priorityHigh === 'undefined' || typeof item.priorityHigh === 'boolean') &&
         (typeof item.notes === 'undefined' || typeof item.notes === 'string') &&
         (typeof item.tagName === 'undefined' || typeof item.tagName === 'string') &&
+        (typeof item.groupTag === 'undefined' || typeof item.groupTag === 'string') &&
         (typeof item.className === 'undefined' || typeof item.className === 'string') &&
         (typeof item.subtasks === 'undefined' || Array.isArray(item.subtasks)) &&
         (!Array.isArray(item.subtasks) || item.subtasks.every(subtask =>
@@ -1367,6 +1700,7 @@
       return savedTasks.map(item => ({
         description: item.description,
         tagName: item.tagName ?? item.className ?? '',
+        ...(item.groupTag?.trim() ? { groupTag: item.groupTag.trim() } : {}),
         dueDate: item.dueDate ?? '',
         priorityHigh: item.priorityHigh ?? false,
         notes: item.notes ?? '',
@@ -1392,16 +1726,18 @@
     updateProgress();
     renderCalendar();
 
+    taskSort.addEventListener('change', renderTaskList);
+    dueDateInput.addEventListener('input', () => dueDateInput.setCustomValidity(''));
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const description = input.value.trim();
       const tagName = classInput.value.trim();
       const dueEntry = dueDateInput.value.trim();
-      const priorityHigh = /^asap$/i.test(dueEntry);
-      const dueDate = priorityHigh ? '' : dueEntry ? formatDueDate(dueEntry) : '';
+      const priorityHigh = priorityInput.checked;
+      const dueDate = formatDueDate(dueEntry);
       const notes = notesInput.value.trim();
       if (!description) return;
-      if (dueEntry && !priorityHigh && !dueDate) {
+      if (dueEntry && !dueDate) {
         dueDateInput.setCustomValidity('Enter a valid date as MM/DD.');
         dueDateInput.reportValidity();
         return;
@@ -1411,6 +1747,7 @@
       const item = {
         description,
         tagName,
+        ...(groupInput.value.trim() ? { groupTag: groupInput.value.trim() } : {}),
         dueDate,
         priorityHigh,
         notes,
@@ -1418,11 +1755,14 @@
         subtasks: []
       };
       tasks.unshift(item);
+      if (item.groupTag) setCollapsed(item.groupTag, false);
       updateTagFilter();
       renderTaskList();
       saveTasks();
       input.value = '';
       classInput.value = '';
+      groupInput.value = '';
+      priorityInput.checked = false;
       dueDateInput.value = '';
       notesInput.value = '';
       notesInput.closest('details').open = false;

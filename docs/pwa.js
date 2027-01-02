@@ -89,8 +89,8 @@ async function setupOffline() {
   document.querySelector('#update-later').addEventListener('click', () => notice.hidden = true);
   document.querySelector('#update-now').addEventListener('click', () => {
     if (!registration.waiting) return;
-    const fields = document.querySelectorAll('#task-form input, #task-notes, .subtask-form input, #seed-input');
-    const hasDraft = [...fields].some(field => field.value.trim());
+    const fields = document.querySelectorAll('#task-form input, #task-notes, .subtask-form textarea, #seed-input');
+    const hasDraft = [...fields].some(field => field.type === 'checkbox' ? field.checked : field.value.trim());
     if ((hasDraft || !document.querySelector('#storage-message').hidden) &&
         !confirm('Updating reloads the dashboard. Unsaved changes will be lost. Continue?')) return;
     reloadRequested = true;

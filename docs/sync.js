@@ -82,7 +82,7 @@
           } else if (remote !== null && (here === base || (base === null && !tasks.length))) {
             // Don't detach a notes or subtask editor while receiving changes.
             const editor = taskList.querySelector('textarea:focus, input:focus') ||
-              document.querySelector('#link-dialog[open]');
+              document.querySelector('#link-dialog[open], #edit-dialog[open], #group-dialog[open]');
             if (editor) {
               status('Sync pending', 'Finish editing to receive cloud changes.');
               editor.addEventListener(editor.tagName === 'DIALOG' ? 'close' : 'blur', () => {
